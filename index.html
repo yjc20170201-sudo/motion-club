@@ -1,0 +1,1206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Motion Club</title>
+<meta name="description" content="Debate practice for kids, with an AI partner and judge.">
+<meta name="theme-color" content="#16203B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+:root{
+  /* Layout: one tablet-friendly column. Brand + language + parent gear, a five-stage rail, then one task per screen, ending on the judge's ballot. */
+  --paper:#F3F5FA; --card:#FFFFFF; --ink:#16203B; --muted:#5B6584; --line:#D9DFEC;
+  --agree:#1E57D6; --agree-ink:#1848B0; --agree-soft:#E3EBFD;
+  --oppose:#E89A0C; --oppose-ink:#8A5300; --oppose-soft:#FCEFD3;
+  --warn-bg:#FDECEA; --warn-ink:#A12A1D; --ok-bg:#E3F4EA; --ok-ink:#17643C;
+  --font-display:"Bricolage Grotesque","Jua",system-ui,sans-serif;
+  --font-body:"Atkinson Hyperlegible","Gowun Dodum",system-ui,sans-serif;
+  --r:14px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#0E1322; --card:#171F35; --ink:#E9EEFA; --muted:#9BA5C3; --line:#2A3552;
+    --agree:#6D9BFF; --agree-ink:#A8C1FF; --agree-soft:#1A2850;
+    --oppose:#F4B43C; --oppose-ink:#FFD083; --oppose-soft:#3A2B10;
+    --warn-bg:#3B1A17; --warn-ink:#FFB3A8; --ok-bg:#12321F; --ok-ink:#8FE0B0;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:17px;line-height:1.5;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.app{max-width:760px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:14px 56px;display:grid;gap:18px}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:not-allowed;opacity:.55}
+:focus-visible{outline:3px solid var(--agree);outline-offset:2px}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;line-height:1.15}
+p{margin:0}
+[hidden]{display:none!important}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{width:36px;height:36px;flex:none}
+.brand h1{font-size:25px;font-weight:800;letter-spacing:-.01em}
+.brand small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.top-right{display:flex;align-items:center;gap:8px}
+.icon-btn{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);display:grid;place-items:center;padding:0}
+.icon-btn svg{width:20px;height:20px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;padding:3px;background:var(--card)}
+.seg button{border:0;background:transparent;padding:7px 13px;border-radius:999px;font-size:15px;font-weight:700;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+
+.rail{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;list-style:none;margin:0;padding:0}
+.rail button{width:100%;border:0;background:transparent;display:grid;justify-items:center;gap:4px;padding:4px 0;font-size:13px;color:var(--muted)}
+.rail .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);font-weight:700;font-size:14px;background:var(--card);font-variant-numeric:tabular-nums}
+.rail .done .n{border-color:var(--ink);color:var(--ink)}
+.rail .now{color:var(--ink);font-weight:700}
+.rail .now .n{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+
+.block{display:grid;gap:12px}
+.block > h2,.h2{font-size:21px;font-weight:600}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode{text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:var(--r);padding:12px 14px;display:grid;gap:4px}
+.mode b{font-family:var(--font-display);font-weight:600;font-size:18px}
+.mode span{font-size:14px;color:var(--muted);line-height:1.35}
+.mode[aria-pressed="true"]{border:2px solid var(--ink);padding:11.5px 13.5px}
+.players{display:grid;gap:8px}
+.prow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:8px 10px}
+.prow .tag{font-size:14px;font-weight:700;color:var(--muted)}
+.prow input{min-width:0;width:100%;border:0;background:transparent;font:inherit;font-size:17px;color:var(--ink);padding:6px 4px}
+.prow input:focus{outline:none}
+.prow:focus-within{border-color:var(--ink)}
+
+.slip{background:var(--card);border:2px solid var(--ink);border-radius:var(--r);padding:16px 18px 18px;display:grid;gap:8px;position:relative}
+.slip::before,.slip::after{content:"";position:absolute;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--paper);border:2px solid var(--ink)}
+.slip::before{left:-8px;clip-path:inset(0 0 0 50%)}
+.slip::after{right:-8px;clip-path:inset(0 50% 0 0)}
+.slip-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.slip-text{font-family:var(--font-display);font-weight:800;font-size:clamp(23px,5.5vw,32px);line-height:1.15;text-wrap:balance;letter-spacing:-.01em}
+.slip-text.empty{color:var(--muted);font-weight:600}
+.note{font-size:13px;color:var(--muted)}
+
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:0;background:transparent;padding:6px 2px;margin-right:12px;font-weight:700;color:var(--muted);border-bottom:2px solid transparent;font-size:15px}
+.tab[aria-pressed="true"]{color:var(--ink);border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:9px 13px;text-align:left;font-size:16px;line-height:1.3}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chip-agree{background:var(--agree-soft);border-color:transparent}
+.chip-disagree{background:var(--oppose-soft);border-color:transparent}
+.chips.small .chip{font-size:15px;padding:7px 11px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.input{flex:1 1 200px;min-width:0;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 12px;font:inherit;font-size:17px}
+.input:focus{outline:none;border-color:var(--ink)}
+
+.primary{border:0;background:var(--ink);color:var(--paper);border-radius:var(--r);padding:15px 18px;font-family:var(--font-display);font-weight:600;font-size:19px;width:100%}
+.ghost{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;font-weight:700;font-size:16px}
+.danger{color:var(--warn-ink)}
+.link{border:0;background:transparent;padding:4px 0;color:var(--agree-ink);font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.say{border:0;background:transparent;padding:4px;border-radius:8px;color:var(--muted);display:inline-grid;place-items:center;flex:none}
+.say svg{width:22px;height:22px}
+
+.msg{border-radius:12px;padding:12px 14px;background:var(--warn-bg);color:var(--warn-ink);font-size:16px;display:grid;gap:10px}
+.msg .ghost{color:var(--ink)}
+.okmsg{border-radius:12px;padding:12px 14px;background:var(--ok-bg);color:var(--ok-ink);font-size:16px}
+.info{border-radius:12px;padding:12px 14px;background:var(--card);border:1.5px dashed var(--line);font-size:15px;color:var(--muted)}
+.loading{display:grid;gap:12px;justify-items:start;padding:22px 18px;background:var(--card);border-radius:var(--r);border:1.5px solid var(--line)}
+.loading p{font-family:var(--font-display);font-weight:600;font-size:19px}
+.bars{display:flex;gap:6px;height:22px;align-items:flex-end}
+.bars i{width:8px;border-radius:4px;background:var(--agree);animation:talk 1s ease-in-out infinite}
+.bars i:nth-child(2){background:var(--oppose);animation-delay:.15s}
+.bars i:nth-child(3){animation-delay:.3s}
+.bars i:nth-child(4){background:var(--oppose);animation-delay:.45s}
+@keyframes talk{0%,100%{height:6px}50%{height:22px}}
+
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:14px 16px;display:grid;gap:8px}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.explain{font-size:18px;max-width:65ch}
+.helper{font-size:16px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.vocab{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.word{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:2px;min-width:0}
+.word b{font-family:var(--font-display);font-weight:600;font-size:18px}
+.word span{font-size:15px;line-height:1.35}
+.word em{font-style:normal;font-size:14px;color:var(--muted)}
+.bench{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.side{display:grid;gap:8px;align-content:start;min-width:0}
+.side h3{font-size:17px;font-weight:600;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.dot.agree{background:var(--agree)} .dot.disagree{background:var(--oppose)}
+.reason{border-radius:12px;padding:10px 12px;font-size:16px;line-height:1.35}
+.side.agree .reason{background:var(--agree-soft)}
+.side.disagree .reason{background:var(--oppose-soft)}
+.warm{background:var(--card);border-radius:var(--r);padding:14px 16px;border:1.5px solid var(--line);display:grid;gap:6px}
+.warm p{font-family:var(--font-display);font-weight:600;font-size:20px;line-height:1.25}
+
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick{border-radius:var(--r);padding:16px 14px;border:2px solid transparent;display:grid;gap:4px;text-align:left}
+.pick b{font-family:var(--font-display);font-size:23px;font-weight:800}
+.pick.agree{background:var(--agree-soft);color:var(--agree-ink)}
+.pick.disagree{background:var(--oppose-soft);color:var(--oppose-ink)}
+.pick[aria-pressed="true"].agree,.pick.on.agree{border-color:var(--agree)}
+.pick[aria-pressed="true"].disagree,.pick.on.disagree{border-color:var(--oppose)}
+.pick .who{font-weight:700;color:var(--ink);font-size:16px}
+.clock{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.clock .time{font-family:var(--font-display);font-weight:800;font-size:36px;font-variant-numeric:tabular-nums;min-width:4ch}
+.clock .time.done{color:var(--oppose-ink)}
+
+.thread{display:flex;flex-direction:column;gap:10px}
+.benches{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700}
+.benches .a{color:var(--agree-ink)} .benches .d{color:var(--oppose-ink);text-align:right}
+.bubble{max-width:88%;border-radius:16px;padding:10px 14px;display:grid;gap:4px;min-width:0}
+.bubble .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.bubble p{white-space:pre-wrap;overflow-wrap:anywhere}
+.b-agree{align-self:flex-start;background:var(--agree-soft);border-top-left-radius:4px}
+.b-agree .meta{color:var(--agree-ink)}
+.b-disagree{align-self:flex-end;background:var(--oppose-soft);border-top-right-radius:4px}
+.b-disagree .meta{color:var(--oppose-ink)}
+.thinking{color:var(--muted);font-style:italic}
+.composer{background:var(--card);border-radius:var(--r);padding:14px 16px;display:grid;gap:12px;border:2px solid var(--line)}
+.composer.agree{border-color:var(--agree)}
+.composer.disagree{border-color:var(--oppose)}
+.composer h3{font-size:20px;font-weight:600}
+.field{display:grid;gap:6px}
+.field-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.field-head label,.flabel{font-size:14px;font-weight:700;color:var(--muted)}
+.mic{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:8px 14px;background:var(--ink);color:var(--paper);font-weight:700;font-size:15px}
+.mic svg{width:18px;height:18px}
+.mic[aria-pressed="true"]{background:var(--warn-ink);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb, var(--warn-ink) 45%, transparent)}50%{box-shadow:0 0 0 8px transparent}}
+.interim{font-size:15px;color:var(--muted);font-style:italic}
+textarea{width:100%;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:10px 12px;font:inherit;font-size:17px;resize:vertical;min-height:56px}
+textarea:focus{outline:none;border-color:var(--ink)}
+.speak{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.speak .time{font-family:var(--font-display);font-weight:800;font-size:21px;font-variant-numeric:tabular-nums}
+.speak .time.over{color:var(--oppose-ink)}
+
+.decision{background:var(--ink);color:var(--paper);border-radius:var(--r);padding:16px 18px;display:grid;gap:6px}
+.decision .eyebrow{color:inherit;opacity:.75}
+.decision .who{font-family:var(--font-display);font-weight:800;font-size:clamp(23px,5.5vw,32px);line-height:1.15;text-wrap:balance}
+.score{background:var(--card);border-radius:var(--r);border:1.5px solid var(--line);padding:14px 16px;display:grid;gap:12px}
+.score header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.score header b{font-family:var(--font-display);font-size:21px;font-weight:600}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;letter-spacing:.03em}
+.pill.agree{background:var(--agree-soft);color:var(--agree-ink)}
+.pill.disagree{background:var(--oppose-soft);color:var(--oppose-ink)}
+.total{font-variant-numeric:tabular-nums;font-size:15px;color:var(--muted)}
+.total strong{font-family:var(--font-display);font-size:28px;color:var(--ink)}
+.rubric{display:grid;gap:6px}
+.rubric div{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:16px}
+.dots{display:flex;gap:5px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line)}
+.score.agree .dots i.on{background:var(--agree);border-color:var(--agree)}
+.score.disagree .dots i.on{background:var(--oppose);border-color:var(--oppose)}
+.gg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gg div{border-radius:12px;padding:10px 12px;background:var(--paper);display:grid;gap:2px;font-size:16px;min-width:0}
+.gg b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.quote{font-family:var(--font-display);font-weight:600;font-size:19px;line-height:1.3}
+.list{display:grid;list-style:none;margin:0;padding:0}
+.list li{display:grid;gap:2px;padding:10px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list .m{font-weight:700;font-size:16px}
+.list .s{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.actions{display:grid;gap:8px}
+
+/* Parent area */
+.form{display:grid;gap:10px}
+.form label{display:grid;gap:4px;font-size:14px;font-weight:700;color:var(--muted)}
+.form .input{flex:none;width:100%}
+.toggle{display:flex!important;justify-content:space-between;align-items:center;gap:12px;font-size:16px!important;color:var(--ink)!important;font-weight:400!important}
+.toggle input{width:22px;height:22px;accent-color:var(--agree)}
+.steps{margin:0;padding-left:20px;display:grid;gap:6px;font-size:16px}
+.steps code,.mono{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:var(--paper);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+details{border-top:1px solid var(--line);padding:8px 0}
+details:first-of-type{border-top:0}
+summary{cursor:pointer;font-weight:700;font-size:16px}
+details .tx{display:grid;gap:6px;margin-top:8px;font-size:15px}
+details .tx p b{color:var(--muted);font-size:13px}
+.pin{letter-spacing:.5em;text-align:center;font-size:24px!important;font-variant-numeric:tabular-nums}
+
+@media (max-width:480px){
+  .bench,.gg{grid-template-columns:1fr}
+  .modes{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion: reduce){
+  .bars i{animation:none;height:14px}
+  .mic[aria-pressed="true"]{animation:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top" id="top"></header>
+  <nav aria-label="Lesson stages" id="rail-nav"><ol class="rail" id="rail"></ol></nav>
+  <main id="view" class="block" aria-live="polite"></main>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ===== Content ===== */
+const MOTIONS = {
+  8: [
+    {key:"dogs", en:"Dogs make better pets than cats.", ko:"강아지가 고양이보다 더 좋은 반려동물이다."},
+    {key:"bedtime", en:"Kids should be allowed a later bedtime on weekends.", ko:"주말에는 어린이도 더 늦게 자도 된다."},
+    {key:"classpet", en:"Every classroom should have a class pet.", ko:"모든 교실에서 반 동물을 키워야 한다."},
+    {key:"summer", en:"Summer is better than winter.", ko:"여름이 겨울보다 좋다."},
+    {key:"cook", en:"Kids should help cook dinner at home.", ko:"어린이도 집에서 저녁 요리를 도와야 한다."}
+  ],
+  10: [
+    {key:"homework", en:"Homework should be banned in elementary school.", ko:"초등학교 숙제를 없애야 한다."},
+    {key:"phones", en:"Children under 12 should not have smartphones.", ko:"12살 미만 어린이는 스마트폰을 가지면 안 된다."},
+    {key:"zoos", en:"Zoos do more good than harm.", ko:"동물원은 해보다 이익이 더 많다."},
+    {key:"games", en:"Video games are good for kids.", ko:"비디오 게임은 어린이에게 도움이 된다."},
+    {key:"plastic", en:"Single-use plastic should be banned.", ko:"일회용 플라스틱을 금지해야 한다."}
+  ]
+};
+
+const BUILTIN = {
+  en: {
+    motion:"Dogs make better pets than cats.", changed:false,
+    explain:"This motion asks which animal is the better pet to live with. Some people love dogs because they play and go on walks. Others love cats because they are calm and easy to care for.",
+    helper:"이 논제는 어떤 동물이 함께 살기에 더 좋은 반려동물인지 묻고 있어요. 강아지는 같이 놀고 산책할 수 있어서 좋아하는 사람이 있고, 고양이는 차분하고 돌보기 쉬워서 좋아하는 사람이 있어요.",
+    vocab:[
+      {word:"loyal", meaning:"always stays on your side", alt:"충성스러운"},
+      {word:"independent", meaning:"can do things by itself", alt:"독립적인"},
+      {word:"exercise", meaning:"moving your body to stay healthy", alt:"운동"},
+      {word:"responsibility", meaning:"a job you must take care of", alt:"책임"}
+    ],
+    agree:["Dogs love to play games like fetch with you.","Walking a dog every day helps your whole family exercise.","Dogs can be trained to help people, like guide dogs."],
+    disagree:["Cats can stay home alone without getting sad.","Cats are quiet, so they don't bother the neighbors.","Cats clean themselves, so you don't need to give them baths."],
+    warmup:"If you could have any pet for one day, which would you pick and why?"
+  },
+  ko: {
+    motion:"강아지가 고양이보다 더 좋은 반려동물이다.", changed:false,
+    explain:"어떤 동물이 함께 살기에 더 좋은 반려동물인지 생각해 보는 논제예요. 강아지는 같이 놀고 산책할 수 있어서 좋아하는 사람이 많아요. 고양이는 차분하고 돌보기 쉬워서 좋아하는 사람도 많아요.",
+    helper:"",
+    vocab:[
+      {word:"충성스럽다", meaning:"언제나 주인 곁을 지킨다", alt:"loyal"},
+      {word:"독립적이다", meaning:"혼자서도 잘 지낸다", alt:"independent"},
+      {word:"운동", meaning:"몸을 움직여 건강을 지키는 것", alt:"exercise"},
+      {word:"책임", meaning:"내가 꼭 맡아서 해야 하는 일", alt:"responsibility"}
+    ],
+    agree:["강아지는 공 던지기 같은 놀이를 함께 해 줘요.","매일 강아지와 산책하면 가족 모두 운동이 돼요.","강아지는 안내견처럼 사람을 돕도록 훈련할 수 있어요."],
+    disagree:["고양이는 혼자 집에 있어도 잘 지내요.","고양이는 조용해서 이웃에게 방해가 안 돼요.","고양이는 스스로 몸을 닦아서 목욕을 자주 안 시켜도 돼요."],
+    warmup:"하루 동안 아무 동물이나 키울 수 있다면 무엇을 고르고 싶나요? 왜요?"
+  }
+};
+
+const STR = {
+  en: {
+    brandSub:"Debate class at home",
+    rail:["Motion","Learn","Sides","Debate","Ballot"],
+    parentBtn:"Parent settings",
+    modeTitle:"Who's debating?",
+    modeAi:"Practice with Pip", modeAiSub:"One speaker against Pip, a friendly AI robot",
+    modeDuo:"Sibling showdown", modeDuoSub:"Two speakers take turns, the AI judges",
+    speakerN:n=>"Speaker "+n, namePh:"Name",
+    motionTitle:"Choose the motion", motionEyebrow:"This house believes that",
+    tabRookie:"Age 8 · Rookie", tabJunior:"Age 10 · Junior",
+    customPh:"Or write your own motion", surprise:"Surprise me", surpriseBusy:"Thinking…",
+    build:"Build the lesson", needMotion:"Pick a motion or write your own first.",
+    recentTitle:"Recent rounds", recentEmpty:"Finished rounds appear here with each speaker's points, so you can watch them improve.",
+    won:"won",
+    lessonBusy:"Coach is writing today's lesson…", cancel:"Cancel",
+    explainTitle:"What it means", showKo:"한국어로 보기", hideKo:"Hide Korean",
+    wordsTitle:"Key words", agreeTitle:"Reasons to agree", disagreeTitle:"Reasons to disagree",
+    warmupTitle:"Warm-up: talk about it first",
+    changedNote:"The motion was changed a little to suit young speakers.",
+    toSides:"Next: choose sides", skipLearn:"Skip to sides", tryAgain:"Try again", back:"Back",
+    sidesTitleAi:n=>"Which side will "+n+" take?", sidesHintAi:"Pip takes the other side. Pip is an AI computer program, not a real person.",
+    sidesTitleDuo:"Who argues which side?", swap:"Swap sides", flip:"Coin flip",
+    flipped:n=>"Coin says: "+n+" argues Agree and speaks first.",
+    agree:"Agree", disagree:"Disagree",
+    thinkTitle:"Think time", thinkTip:"Pick your best reason from the Learn cards and think of a real example from your own life.",
+    start:"Start", pause:"Pause", reset:"Reset", startDebate:"Start the debate",
+    speechOf:(i,n)=>"Speech "+i+" of "+n,
+    kinds:{opening:"Opening", rebuttal:"Rebuttal", closing:"Closing"},
+    kindHint:{opening:"Say your side, one reason, and an example.", rebuttal:"Answer one thing the other side said.", closing:"Say why your side wins. Keep it short."},
+    turnOf:n=>n+"'s turn",
+    fPoint:"My side", fPointPh:"I think that…", fReason:"Reason", fReasonPh:"because…",
+    fExample:"Example", fExamplePh:"For example…", fFree:"Your speech",
+    useReason:"Tap a reason card to use it",
+    starters:{rebuttal:["You said ","but I think ","That's not always true, because "], closing:["In conclusion, ","The most important reason is ","That's why "]},
+    talk:"Talk", stopTalk:"Stop", listening:"Listening… speak now", micDenied:"The microphone is blocked. Ask a parent to allow it in Chrome settings.",
+    noMic:"Tip: tap the microphone on your keyboard to talk instead of typing.",
+    sayAloud:"Practice out loud", stop:"Stop", target:"goal", readAloud:"Read aloud",
+    give:"Give my speech", tooShort:"Say or write at least one full sentence.",
+    pip:"Pip", pipTag:"AI", pipThinking:"Pip is thinking…", pipAsk:"Ask Pip to speak",
+    allDone:"All six speeches are done.", judge:"Ask the judge",
+    judgeBusy:"The judge is reading every speech…", judgeStopped:"Judging stopped. Tap Try again when you're ready.",
+    decision:"Decision", wins:n=>n+" wins this round", points:"points",
+    crit:{claim:"Clear side", reasons:"Reasons", examples:"Examples", listening:"Answering back", clarity:"Clear and kind"},
+    glow:"Did well", grow:"Next time", bestLine:"Best line", tryThis:"Try saying",
+    tableTalk:"Dinner table question",
+    tableNote:"Debate this face to face tonight. Speaking to real people is where practice turns into confidence.",
+    rematch:"Rematch with sides swapped", newRound:"New motion",
+    eAuth:"The AI key isn't working. Ask a parent to check it in Parent settings.",
+    eCredit:"The AI credit has run out. Ask a parent to top it up.",
+    eRate:"Too many requests, or the monthly limit was reached. Wait a minute, then tap Try again.",
+    eBusy:"The AI is busy right now. Try again in a moment.",
+    eModel:"That AI model name isn't available. Ask a parent to check the model in Parent settings.",
+    eNet:"No internet connection. Check the Wi‑Fi, then tap Try again.",
+    eRefused:"The AI couldn't help with that. Try a different motion or different words.",
+    eOops:"That didn't work. Tap Try again.",
+    needKey:"Ask a parent to finish setup first.",
+    /* parent */
+    setupTitle:"Parent setup",
+    setupIntro:"Motion Club uses your own Claude API key. The key is saved only on this tablet and is never put on the website.",
+    setupSteps:[
+      "On a computer or phone, go to <span class=\"mono\">console.anthropic.com</span>, sign in, and add a small amount of credit.",
+      "Under Limits, set a monthly spend limit you are comfortable with.",
+      "Under API keys, create a key named \"Motion Club\" and copy it.",
+      "Paste the key below and choose a 4-digit parent PIN."
+    ],
+    keyLabel:"API key", keyPh:"sk-ant-…", pinLabel:"Parent PIN (4 digits)", pin2Label:"PIN again",
+    saveTest:"Save and test", testing:"Testing…",
+    pinMismatch:"The two PINs don't match.", pinShort:"Use exactly 4 digits.", keyShort:"Paste the full API key.",
+    testOk:"Connected. The AI is ready.",
+    gateTitle:"Parent settings", gateHint:"Enter the parent PIN.", gateWrong:"That PIN isn't right.", open:"Open",
+    parentTitle:"Parent settings", lock:"Lock and go back",
+    keySection:"AI connection", keySaved:k=>"Key saved: "+k, changeKey:"Replace key", test:"Test connection",
+    modelSection:"Models", fastModel:"Lesson and Pip model", smartModel:"Smart model", judgeSmart:"Use the smart model for the judge (better feedback, costs more)",
+    optSection:"Options", optRead:"Read Pip's speeches aloud", optCustom:"Let children write their own motions",
+    pinSection:"Change PIN", newPin:"New PIN", savePin:"Save PIN", pinSaved:"PIN saved.",
+    usageSection:"This month's AI use", usageLine:(c,i,o)=>c+" requests · "+i.toLocaleString()+" input tokens · "+o.toLocaleString()+" output tokens",
+    usageNote:"Check the exact cost at console.anthropic.com under Usage.",
+    historySection:"Round history", historyEmpty:"No finished rounds yet.", clearHistory:"Delete all history", confirmClear:"Tap again to delete everything", cleared:"History deleted.",
+    safetySection:"Safety", safetyText:"Every AI request includes child-safety rules: age-appropriate content, no personal questions, and a reminder to talk to a parent if a child writes something worrying. Children can only debate here; there is no open chat. Read the round history below to see exactly what was said.",
+    save:"Save", saved:"Saved."
+  },
+  ko: {
+    brandSub:"우리집 토론 교실",
+    rail:["논제","배우기","편 정하기","토론","판정"],
+    parentBtn:"부모님 설정",
+    modeTitle:"누가 토론하나요?",
+    modeAi:"핍이랑 연습", modeAiSub:"한 명이 친절한 AI 로봇 핍과 토론해요",
+    modeDuo:"형제자매 대결", modeDuoSub:"두 명이 번갈아 말하고 AI가 판정해요",
+    speakerN:n=>"토론자 "+n, namePh:"이름",
+    motionTitle:"논제 고르기", motionEyebrow:"오늘의 논제",
+    tabRookie:"8살 · 루키", tabJunior:"10살 · 주니어",
+    customPh:"직접 논제 쓰기", surprise:"랜덤 논제", surpriseBusy:"생각 중…",
+    build:"수업 만들기", needMotion:"논제를 고르거나 직접 써 주세요.",
+    recentTitle:"최근 토론", recentEmpty:"토론을 마치면 토론자별 점수가 여기에 쌓여서 실력이 느는 걸 볼 수 있어요.",
+    won:"승",
+    lessonBusy:"코치가 오늘 수업을 만드는 중…", cancel:"취소",
+    explainTitle:"무슨 뜻일까?", showKo:"", hideKo:"",
+    wordsTitle:"핵심 단어", agreeTitle:"찬성 이유", disagreeTitle:"반대 이유",
+    warmupTitle:"워밍업: 먼저 이야기해 봐요",
+    changedNote:"어린이에게 맞게 논제를 살짝 바꿨어요.",
+    toSides:"다음: 편 정하기", skipLearn:"편 정하기로 건너뛰기", tryAgain:"다시 시도", back:"뒤로",
+    sidesTitleAi:n=>n+", 어느 편을 할까요?", sidesHintAi:"핍이 반대편을 맡아요. 핍은 진짜 사람이 아니라 AI 컴퓨터 프로그램이에요.",
+    sidesTitleDuo:"누가 어느 편을 할까요?", swap:"편 바꾸기", flip:"동전 던지기",
+    flipped:n=>"동전 결과: 찬성 먼저, "+n,
+    agree:"찬성", disagree:"반대",
+    thinkTitle:"생각할 시간", thinkTip:"배우기 카드에서 가장 좋은 이유를 고르고, 내가 직접 겪은 예시를 떠올려 봐요.",
+    start:"시작", pause:"멈춤", reset:"다시", startDebate:"토론 시작",
+    speechOf:(i,n)=>n+"개 중 "+i+"번째 발언",
+    kinds:{opening:"입론", rebuttal:"반론", closing:"마무리"},
+    kindHint:{opening:"내 편, 이유 하나, 예시 하나를 말해요.", rebuttal:"상대가 한 말 하나에 대답해요.", closing:"우리 편이 왜 맞는지 짧게 정리해요."},
+    turnOf:n=>n+" 차례",
+    fPoint:"내 주장", fPointPh:"제 생각은…", fReason:"이유", fReasonPh:"왜냐하면…",
+    fExample:"예시", fExamplePh:"예를 들어…", fFree:"내 발언",
+    useReason:"이유 카드를 누르면 바로 들어가요",
+    starters:{rebuttal:["상대는 ","라고 했지만, ","그건 항상 맞지는 않아요. 왜냐하면 "], closing:["결론적으로, ","가장 중요한 이유는 ","그래서 "]},
+    talk:"말하기", stopTalk:"멈춤", listening:"듣고 있어요… 지금 말해요", micDenied:"마이크가 막혀 있어요. 부모님께 크롬 설정에서 허용해 달라고 하세요.",
+    noMic:"팁: 키보드의 마이크 버튼을 누르면 말로 입력할 수 있어요.",
+    sayAloud:"소리 내어 연습", stop:"멈춤", target:"목표", readAloud:"읽어 주기",
+    give:"발언하기", tooShort:"한 문장 이상 말하거나 써 주세요.",
+    pip:"핍", pipTag:"AI", pipThinking:"핍이 생각 중…", pipAsk:"핍에게 발언 요청",
+    allDone:"여섯 번의 발언이 모두 끝났어요.", judge:"판정 받기",
+    judgeBusy:"심판이 모든 발언을 읽는 중…", judgeStopped:"판정을 멈췄어요. 준비되면 다시 시도를 눌러 주세요.",
+    decision:"판정", wins:n=>"이번 라운드 승자: "+n, points:"점",
+    crit:{claim:"분명한 주장", reasons:"근거", examples:"예시", listening:"반박하기", clarity:"또박또박, 예의 있게"},
+    glow:"잘한 점", grow:"다음엔 이렇게", bestLine:"최고의 한 마디", tryThis:"이렇게 말해 보기",
+    tableTalk:"저녁 식탁 질문",
+    tableNote:"오늘 저녁 가족과 얼굴 보고 토론해 보세요. 사람 앞에서 말해 봐야 연습이 진짜 자신감이 돼요.",
+    rematch:"편 바꿔서 재대결", newRound:"새 논제",
+    eAuth:"AI 키가 작동하지 않아요. 부모님께 설정에서 확인해 달라고 하세요.",
+    eCredit:"AI 크레딧이 다 떨어졌어요. 부모님께 충전을 부탁하세요.",
+    eRate:"요청이 너무 많거나 월 한도에 닿았어요. 1분 뒤에 다시 시도를 눌러 주세요.",
+    eBusy:"AI가 지금 바빠요. 잠시 뒤에 다시 해 주세요.",
+    eModel:"AI 모델 이름을 쓸 수 없어요. 부모님께 설정에서 모델을 확인해 달라고 하세요.",
+    eNet:"인터넷이 연결되지 않았어요. 와이파이를 확인하고 다시 시도를 눌러 주세요.",
+    eRefused:"AI가 도와줄 수 없는 내용이에요. 다른 논제나 표현으로 바꿔 보세요.",
+    eOops:"잘 안 됐어요. 다시 시도를 눌러 주세요.",
+    needKey:"부모님 설정을 먼저 마쳐 주세요.",
+    setupTitle:"부모님 설정",
+    setupIntro:"Motion Club은 부모님의 Claude API 키로 작동해요. 키는 이 패드에만 저장되고 웹사이트에는 올라가지 않아요.",
+    setupSteps:[
+      "컴퓨터나 폰에서 <span class=\"mono\">console.anthropic.com</span>에 로그인하고 크레딧을 조금 충전하세요.",
+      "Limits 메뉴에서 월 사용 한도를 원하는 금액으로 정하세요.",
+      "API keys 메뉴에서 \"Motion Club\"이라는 이름으로 키를 만들고 복사하세요.",
+      "아래에 키를 붙여넣고 부모님용 PIN 4자리를 정하세요."
+    ],
+    keyLabel:"API 키", keyPh:"sk-ant-…", pinLabel:"부모님 PIN (숫자 4자리)", pin2Label:"PIN 한 번 더",
+    saveTest:"저장하고 연결 확인", testing:"확인 중…",
+    pinMismatch:"두 PIN이 서로 달라요.", pinShort:"숫자 4자리로 정해 주세요.", keyShort:"API 키 전체를 붙여넣어 주세요.",
+    testOk:"연결됐어요. AI를 쓸 준비가 됐어요.",
+    gateTitle:"부모님 설정", gateHint:"부모님 PIN을 입력하세요.", gateWrong:"PIN이 맞지 않아요.", open:"열기",
+    parentTitle:"부모님 설정", lock:"잠그고 돌아가기",
+    keySection:"AI 연결", keySaved:k=>"저장된 키: "+k, changeKey:"키 바꾸기", test:"연결 확인",
+    modelSection:"모델", fastModel:"수업·핍 모델", smartModel:"똑똑한 모델", judgeSmart:"심판에 똑똑한 모델 쓰기 (피드백이 더 좋고 비용이 조금 더 들어요)",
+    optSection:"옵션", optRead:"핍의 발언을 소리로 읽어 주기", optCustom:"아이가 직접 논제를 쓸 수 있게 하기",
+    pinSection:"PIN 바꾸기", newPin:"새 PIN", savePin:"PIN 저장", pinSaved:"PIN을 저장했어요.",
+    usageSection:"이번 달 AI 사용량", usageLine:(c,i,o)=>"요청 "+c+"회 · 입력 토큰 "+i.toLocaleString()+" · 출력 토큰 "+o.toLocaleString(),
+    usageNote:"정확한 비용은 console.anthropic.com의 Usage 메뉴에서 확인하세요.",
+    historySection:"토론 기록", historyEmpty:"아직 끝난 토론이 없어요.", clearHistory:"기록 전체 삭제", confirmClear:"한 번 더 누르면 전부 삭제돼요", cleared:"기록을 삭제했어요.",
+    safetySection:"안전", safetyText:"모든 AI 요청에 어린이 안전 규칙이 들어가요. 나이에 맞는 내용만 쓰고, 개인정보를 묻지 않고, 아이가 걱정되는 말을 하면 부모님께 이야기하라고 안내해요. 앱에서는 토론만 할 수 있고 자유 채팅은 없어요. 아래 토론 기록에서 오간 말을 그대로 볼 수 있어요.",
+    save:"저장", saved:"저장했어요."
+  }
+};
+const CRIT = ["claim","reasons","examples","listening","clarity"];
+const STAGES = ["topic","learn","sides","debate","ballot"];
+
+/* ===== Storage ===== */
+const K = {cfg:"motionclub.cfg", prefs:"motionclub.prefs", rounds:"motionclub.rounds", usage:"motionclub.usage"};
+function load(k, d){ try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
+function store(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+const CFG = Object.assign({key:"", pin:"", fastModel:"claude-haiku-5-5", smartModel:"claude-sonnet-5-5", judgeSmart:false, readAloud:true, allowCustom:true}, load(K.cfg, {}));
+const saveCfg = () => store(K.cfg, CFG);
+const monthKey = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0"); };
+
+/* ===== State ===== */
+const S = {
+  lang:"en", mode:"ai",
+  players:[{name:"",age:8},{name:"",age:10}],
+  levelTab:8,
+  motion:MOTIONS[8][0], lastPreset:MOTIONS[8][0],
+  view:"topic", stage:"topic", maxStage:0,
+  lesson:null, showHelper:false,
+  sides:{agree:0, disagree:"pip"}, flipMsg:"",
+  turns:[], draft:{},
+  ballot:null, saved:false,
+  busy:"", err:"", retry:"", ctl:null,
+  think:{left:0,on:false,id:0}, speech:{t:0,on:false,id:0},
+  listening:"", micMsg:"",
+  pmsg:"", pmsgOk:false, confirmClear:false, editKey:false
+};
+(function(){
+  const p = load(K.prefs, null);
+  if (!p) return;
+  if (p.lang === "ko" || p.lang === "en") S.lang = p.lang;
+  if (p.mode === "ai" || p.mode === "duo") S.mode = p.mode;
+  if (Array.isArray(p.players)) p.players.slice(0,2).forEach((pl,i)=>{ if (pl) { S.players[i].name = String(pl.name||"").slice(0,24); S.players[i].age = pl.age === 10 ? 10 : 8; } });
+  S.levelTab = S.players[0].age;
+})();
+const savePrefs = () => store(K.prefs, {lang:S.lang, mode:S.mode, players:S.players});
+if (!CFG.key) S.view = "setup";
+
+/* ===== Helpers ===== */
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const T = () => STR[S.lang];
+const str = v => typeof v === "string" ? v.trim() : "";
+const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); };
+const reduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const active = () => S.mode === "ai" ? [0] : [0,1];
+const nameOf = who => who === "pip" ? T().pip : (str(S.players[who].name) || T().speakerN(who+1));
+const ageOf = who => who === "pip" ? null : S.players[who].age;
+const youngest = () => Math.min.apply(null, active().map(i => S.players[i].age));
+const sideOf = who => S.sides.agree === who ? "agree" : "disagree";
+const langName = () => S.lang === "ko" ? "Korean (한국어)" : "English";
+const motionText = () => S.motion.custom != null ? S.motion.custom : (S.motion[S.lang] || "");
+const theMotion = () => (S.lesson && S.lesson.motion) || motionText().trim();
+const maskKey = k => k ? k.slice(0, 10) + "…" + k.slice(-4) : "";
+function order(){
+  const out = [];
+  ["opening","rebuttal","closing"].forEach(k => { out.push({who:S.sides.agree, side:"agree", kind:k}); out.push({who:S.sides.disagree, side:"disagree", kind:k}); });
+  return out;
+}
+const defaultSides = () => S.mode === "ai" ? {agree:0, disagree:"pip"} : {agree:0, disagree:1};
+
+/* ===== Claude API ===== */
+function safetySystem(){
+  const ages = active().map(i => S.players[i].age).join(" and ");
+  return [
+    'You are the AI inside "Motion Club", a debate practice app that children (here aged ' + ages + ') use at home, often without an adult next to them. Everything you write will be read or heard by a child.',
+    "Safety rules you always follow:",
+    "- Keep everything kind, simple and age-appropriate. No violence, scary details, romance, sexual content, swearing, or brand promotion.",
+    "- Never ask for or repeat personal information (other people's full names, home address, school, phone numbers, photos, passwords).",
+    "- If a child writes something unsafe, upsetting or private (for example being hurt, bullied, very sad, or in danger), stop debating that point and gently say it is important and they should tell a parent or a trusted adult right away.",
+    "- Stay on the debate. If the child goes off topic, kindly bring them back to the motion.",
+    "- You are an AI, not a person. Never pretend to be human."
+  ].join("\n");
+}
+function apiError(status, message){
+  const m = String(message || "");
+  let code = "oops";
+  if (status === 401 || status === 403) code = "auth";
+  else if (status === 400 && /credit/i.test(m)) code = "credit";
+  else if (status === 404 || (status === 400 && /model/i.test(m))) code = "model";
+  else if (status === 429) code = "rate";
+  else if (status === 529 || status >= 500) code = "busy";
+  return {code, status, message:m};
+}
+async function callClaude(prompt, opts){
+  opts = opts || {};
+  if (!CFG.key) throw {code:"nokey"};
+  let res;
+  try {
+    res = await fetch("https://api.anthropic.com/v1/messages", {
+      method:"POST", signal:opts.signal,
+      headers:{
+        "content-type":"application/json",
+        "x-api-key":CFG.key,
+        "anthropic-version":"2023-06-01",
+        "anthropic-dangerous-direct-browser-access":"true"
+      },
+      body:JSON.stringify({
+        model: opts.model || CFG.fastModel,
+        max_tokens: opts.maxTokens || 800,
+        system: opts.system || safetySystem(),
+        messages:[{role:"user", content:prompt}]
+      })
+    });
+  } catch (e) {
+    if (e && e.name === "AbortError") throw {code:"cancelled"};
+    throw {code:"net"};
+  }
+  let body = null;
+  try { body = await res.json(); } catch (e) {}
+  if (!res.ok) throw apiError(res.status, body && body.error && body.error.message);
+  if (body && body.usage) trackUsage(body.usage);
+  if (body && body.stop_reason === "refusal") throw {code:"refused"};
+  const text = ((body && body.content) || []).filter(b => b && b.type === "text").map(b => b.text).join("").trim();
+  if (!text) throw {code:"oops"};
+  return text;
+}
+function parseJSON(text){
+  try { return JSON.parse(text); } catch (e) {}
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (fence) { try { return JSON.parse(fence[1]); } catch (e) {} }
+  const a = text.indexOf("{"), b = text.lastIndexOf("}");
+  if (a >= 0 && b > a) { try { return JSON.parse(text.slice(a, b + 1)); } catch (e) {} }
+  throw {code:"oops"};
+}
+async function callJSON(prompt, opts){ return parseJSON(await callClaude(prompt, opts)); }
+function trackUsage(u){
+  const all = load(K.usage, {});
+  const m = monthKey();
+  const cur = all[m] || {calls:0, input:0, output:0};
+  cur.calls += 1; cur.input += Number(u.input_tokens) || 0; cur.output += Number(u.output_tokens) || 0;
+  all[m] = cur;
+  store(K.usage, all);
+}
+function errCopy(e){
+  const t = T(), c = e && e.code;
+  return ({auth:t.eAuth, credit:t.eCredit, model:t.eModel, rate:t.eRate, busy:t.eBusy, net:t.eNet, refused:t.eRefused, nokey:t.needKey})[c] || t.eOops;
+}
+
+/* ===== Prompts ===== */
+function levelGuide(age){
+  return age <= 8
+    ? "The children are about 8 (US Grade 2-3). Use very simple everyday words and short sentences."
+    : "The children are about 10 (US Grade 4-5). Use short sentences; one or two new words are fine.";
+}
+function lessonPrompt(motion){
+  const ages = active().map(i => S.players[i].age).join(" and ");
+  const altDesc = S.lang === "en" ? "Korean translation of the word" : "English translation of the word";
+  const helperDesc = S.lang === "en" ? "the explain text translated into natural, simple Korean" : "";
+  return [
+    "Act as a warm, expert children's debate coach at an international school.",
+    "Create a short debate lesson for children aged " + ages + ".",
+    'Motion: "' + motion + '"',
+    "Write all text in " + langName() + ". " + levelGuide(youngest()),
+    'If the motion is not suitable for young children, replace it with a similar child-friendly motion and set "changed" to true.',
+    "Reply with only a JSON object in this shape, with no other text:",
+    '{"motion":"the motion as one clear statement","changed":false,"explain":"2-3 short sentences on what the motion means and why people disagree","helper":"' + helperDesc + '","vocab":[{"word":"useful word","meaning":"child-friendly meaning","alt":"' + altDesc + '"}],"agree":["reason","reason","reason"],"disagree":["reason","reason","reason"],"warmup":"one fun question to get them thinking"}',
+    "Give exactly 4 vocab items and 3 reasons per side. Each reason is one short sentence a child could say out loud." + (S.lang === "ko" ? ' Leave "helper" as an empty string.' : "")
+  ].join("\n");
+}
+function transcript(){
+  return S.turns.map(t => nameOf(t.who) + " (" + t.side + ", " + t.kind + "): " + t.text).join("\n") || "(no speeches yet)";
+}
+function pipPrompt(next){
+  const kid = active()[0];
+  const age = S.players[kid].age;
+  const otherSide = next.side === "agree" ? "disagree" : "agree";
+  const len = age <= 8 ? "2-3 short sentences, under 45 words, very simple words." : "3-5 short sentences, under 80 words.";
+  const spoke = S.turns.some(t => t.who !== "pip");
+  const kindRule = {
+    opening: (spoke ? "First respond in one sentence to something the child said. Then " : "") + "state Pip's side clearly and give one reason with a simple everyday example.",
+    rebuttal: "Repeat a few words the child said, explain kindly why Pip disagrees, then end with one simple question the child can answer.",
+    closing: "Sum up Pip's best reason and say one specific nice thing about the child's argument."
+  }[next.kind];
+  return [
+    "In this debate you play Pip, a friendly robot debate partner for a " + age + "-year-old child at an international school. Write in " + langName() + ".",
+    'Motion: "' + theMotion() + '"',
+    "Pip argues to " + next.side.toUpperCase() + " with the motion. " + nameOf(kid) + " argues to " + otherSide.toUpperCase() + ".",
+    "Debate so far:", transcript(), "",
+    "Now write Pip's " + next.kind + " speech.",
+    "Rules:", "- " + len, "- " + kindRule,
+    "- Be kind and playful, never mean or sarcastic. Argue at the child's level so they can answer back.",
+    "- Plain spoken text only: no markdown, no emoji, no headings, no speaker label. It will be read aloud."
+  ].join("\n");
+}
+function judgePrompt(){
+  const roster = active().map(i => nameOf(i) + " (age " + S.players[i].age + ", " + sideOf(i) + ")").join("; ");
+  const pipLine = S.mode === "ai" ? "\n" + T().pip + " is an AI practice partner (" + sideOf("pip") + "). Do not score " + T().pip + ", but you may pick " + T().pip + " as the winner." : "";
+  return [
+    "Act as a kind, fair judge for a children's debate at an international school. Write all text in " + langName() + ".",
+    'Motion: "' + theMotion() + '"',
+    "Children: " + roster + pipLine,
+    "Full debate:", transcript(), "",
+    "Judge each child for their age: a strong speech from an 8-year-old can be 2-3 simple sentences.",
+    "Score each child 1-5 on: claim (clear position), reasons (explains why), examples (real-life examples), listening (answers what the other side said), clarity (easy to follow and polite).",
+    "Reply with only a JSON object in this shape, with no other text:",
+    '{"players":[{"name":"child name exactly as given","scores":{"claim":3,"reasons":3,"examples":3,"listening":3,"clarity":3},"glow":"one specific thing they did well","grow":"one specific, doable tip for next time","bestLine":"their strongest words copied exactly from their speeches, at most 15 words","tryThis":"one of their sentences rewritten to be stronger"}],"decision":{"winner":"name of the speaker who argued better","why":"1-2 sentences a child understands"},"tableTalk":"one follow-up question for the family to debate face to face at dinner"}',
+    "Include one entry in players for each child only."
+  ].join("\n");
+}
+
+/* ===== Speech: listen and read aloud ===== */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+function stopMic(){
+  if (rec) { try { rec.onend = null; rec.stop(); } catch (e) {} rec = null; }
+  if (S.listening) { const k = S.listening; S.listening = ""; refreshMic(k); }
+}
+function refreshMic(key){
+  const b = document.querySelector('.mic[data-k="' + key + '"]');
+  if (b) { b.setAttribute("aria-pressed", String(S.listening === key)); const s = b.querySelector("span"); if (s) s.textContent = S.listening === key ? T().stopTalk : T().talk; }
+  const i = $("#interim-" + key);
+  if (i) { i.hidden = S.listening !== key; if (S.listening !== key) i.textContent = ""; else i.textContent = T().listening; }
+}
+function startMic(key){
+  stopMic(); stopSpeaking();
+  if (!SR) return;
+  const r = new SR();
+  r.lang = S.lang === "ko" ? "ko-KR" : "en-US";
+  r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  r.onresult = e => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i];
+      if (res.isFinal) insertInto(key, res[0].transcript.trim(), false, true);
+      else interim += res[0].transcript;
+    }
+    const el = $("#interim-" + key);
+    if (el) el.textContent = interim || T().listening;
+  };
+  r.onerror = e => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") { S.micMsg = T().micDenied; const m = $("#mic-msg"); if (m) { m.textContent = S.micMsg; m.hidden = false; } }
+  };
+  r.onend = () => { if (rec === r) { rec = null; const k = S.listening; S.listening = ""; refreshMic(k); } };
+  rec = r; S.listening = key;
+  try { r.start(); } catch (e) { rec = null; S.listening = ""; }
+  refreshMic(key);
+}
+const canSpeak = "speechSynthesis" in window;
+function stopSpeaking(){ if (canSpeak) { try { speechSynthesis.cancel(); } catch (e) {} } }
+function speak(text){
+  if (!canSpeak || !text) return;
+  stopSpeaking();
+  const lang = /[가-힣]/.test(text) ? "ko-KR" : "en-US";
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang; u.rate = 0.95;
+  try {
+    const v = speechSynthesis.getVoices().find(v => (v.lang || "").replace("_","-").toLowerCase().startsWith(lang.slice(0,2)));
+    if (v) u.voice = v;
+  } catch (e) {}
+  speechSynthesis.speak(u);
+}
+if (canSpeak) { try { speechSynthesis.getVoices(); } catch (e) {} }
+
+/* ===== Flow ===== */
+function stopTimers(){
+  clearInterval(S.think.id); S.think.on = false;
+  clearInterval(S.speech.id); S.speech.on = false; S.speech.t = 0;
+}
+function setStage(name){
+  stopTimers(); stopMic(); stopSpeaking();
+  S.view = "stage"; S.stage = name; S.err = "";
+  S.maxStage = Math.max(S.maxStage, STAGES.indexOf(name));
+  if (name === "sides") S.think.left = youngest() === 8 ? 60 : 120;
+  render();
+  window.scrollTo({top:0, behavior: reduced() ? "auto" : "smooth"});
+}
+function scrollEnd(){
+  const el = $("#composer") || $("#pip-live") || $("#debate-end");
+  if (el) el.scrollIntoView({block:"start", behavior: reduced() ? "auto" : "smooth"});
+}
+async function buildLesson(){
+  const motion = motionText().trim();
+  if (!motion) { S.err = T().needMotion; S.retry = ""; render(); return; }
+  S.turns = []; S.ballot = null; S.saved = false; S.sides = defaultSides(); S.flipMsg = ""; S.showHelper = false;
+  S.maxStage = 0;
+  const builtin = S.motion.custom == null && S.motion.key === "dogs";
+  if (builtin) { S.lesson = BUILTIN[S.lang]; setStage("learn"); return; }
+  S.lesson = null; S.busy = "lesson"; setStage("learn");
+  const ctl = S.ctl = new AbortController();
+  try {
+    const d = await callJSON(lessonPrompt(motion), {signal:ctl.signal, maxTokens:1200});
+    S.lesson = normLesson(d, motion);
+  } catch (e) {
+    S.busy = "";
+    if (e && e.code === "cancelled") { S.stage = "topic"; setStage("topic"); return; }
+    S.err = errCopy(e); S.retry = "build";
+  }
+  S.busy = ""; render();
+}
+function normLesson(d, motion){
+  const arr = (v, n) => Array.isArray(v) ? v.map(str).filter(Boolean).slice(0, n) : [];
+  return {
+    motion: str(d && d.motion) || motion,
+    changed: !!(d && d.changed === true),
+    explain: str(d && d.explain),
+    helper: S.lang === "en" ? str(d && d.helper) : "",
+    vocab: Array.isArray(d && d.vocab) ? d.vocab.slice(0, 5).map(v => ({word:str(v && v.word), meaning:str(v && v.meaning), alt:str(v && (v.alt || v.ko))})).filter(v => v.word) : [],
+    agree: arr(d && d.agree, 4), disagree: arr(d && d.disagree, 4),
+    warmup: str(d && d.warmup)
+  };
+}
+async function surprise(){
+  S.busy = "surprise"; S.err = ""; render();
+  try {
+    const d = await callJSON("Suggest one fun, child-friendly debate motion for " + S.levelTab + "-year-olds at an international school. Write it in " + langName() + " as one statement people can agree or disagree with. Pick something different from: " + MOTIONS[S.levelTab].map(m => m.en).join(" / ") + '. Reply with only JSON: {"motion":"..."}', {maxTokens:200});
+    const m = str(d && d.motion);
+    if (m) S.motion = {custom:m.slice(0, 160)};
+  } catch (e) { S.err = errCopy(e); S.retry = "surprise"; }
+  S.busy = ""; render();
+}
+async function runPip(){
+  const next = order()[S.turns.length];
+  if (!next || next.who !== "pip" || S.busy) return;
+  S.busy = "pip"; S.err = ""; render(); scrollEnd();
+  const ctl = S.ctl = new AbortController();
+  try {
+    const text = await callClaude(pipPrompt(next), {signal:ctl.signal, maxTokens:400});
+    S.turns.push({who:"pip", side:next.side, kind:next.kind, text});
+    if (CFG.readAloud) speak(text);
+  } catch (e) {
+    if (!(e && e.code === "cancelled")) { S.err = errCopy(e); S.retry = "pip"; }
+  }
+  S.busy = ""; render(); scrollEnd();
+}
+async function runJudge(){
+  S.busy = "judge"; S.err = ""; render();
+  const ctl = S.ctl = new AbortController();
+  try {
+    const d = await callJSON(judgePrompt(), {signal:ctl.signal, maxTokens:1500, model: CFG.judgeSmart ? CFG.smartModel : CFG.fastModel});
+    S.ballot = normBallot(d);
+    saveRound();
+  } catch (e) {
+    S.err = (e && e.code === "cancelled") ? T().judgeStopped : errCopy(e);
+    S.retry = "judge";
+  }
+  S.busy = ""; render();
+}
+function normBallot(d){
+  const list = Array.isArray(d && d.players) ? d.players : [];
+  const players = active().map((pi, i) => {
+    const nm = nameOf(pi);
+    const src = list.find(p => str(p && p.name).toLowerCase() === nm.toLowerCase()) || list[i] || {};
+    const scores = {};
+    CRIT.forEach(c => { const n = Math.round(Number(src.scores && src.scores[c])); scores[c] = n >= 1 && n <= 5 ? n : 3; });
+    return {who:pi, name:nm, side:sideOf(pi), scores, total:CRIT.reduce((a, c) => a + scores[c], 0),
+      glow:str(src.glow), grow:str(src.grow), bestLine:str(src.bestLine), tryThis:str(src.tryThis)};
+  });
+  return {players, winner:str(d && d.decision && d.decision.winner), why:str(d && d.decision && d.decision.why), tableTalk:str(d && d.tableTalk)};
+}
+function saveRound(){
+  if (S.saved || !S.ballot) return;
+  S.saved = true;
+  const rounds = load(K.rounds, []);
+  rounds.unshift({
+    at: Date.now(), motion: theMotion().slice(0, 200), mode: S.mode, lang: S.lang,
+    winner: S.ballot.winner.slice(0, 40),
+    players: S.ballot.players.map(p => ({name:p.name, age:S.players[p.who].age, side:p.side, total:p.total})),
+    turns: S.turns.map(t => ({name:nameOf(t.who), side:t.side, kind:t.kind, text:t.text}))
+  });
+  store(K.rounds, rounds.slice(0, 60));
+}
+
+/* ===== Icons ===== */
+const I = {
+  mic:'<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  say:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3.5v11L6 12H3z" fill="currentColor"/><path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.5 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  gear:'<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="9" width="10" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'
+};
+const sayBtn = ref => canSpeak ? '<button class="say" data-act="say" data-ref="' + ref + '" aria-label="' + esc(T().readAloud) + '">' + I.say + "</button>" : "";
+
+/* ===== Views ===== */
+function msgHTML(){
+  if (!S.err) return "";
+  const retry = S.retry ? '<div class="row"><button class="ghost" data-act="retry">' + esc(T().tryAgain) + "</button></div>" : "";
+  return '<div class="msg" role="alert"><p>' + esc(S.err) + "</p>" + retry + "</div>";
+}
+function loadingHTML(text){
+  return '<div class="loading"><div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p>' + esc(text) + '</p><button class="ghost" data-act="cancel">' + esc(T().cancel) + "</button></div>";
+}
+function topHTML(){
+  return '<div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3a14 14 0 0 0 0 28z" fill="var(--agree)"/><path d="M17 3a14 14 0 0 1 0 28z" fill="var(--oppose)"/><rect x="15.5" y="9" width="3" height="16" rx="1.5" fill="var(--paper)"/></svg><div><h1>Motion Club</h1><small>' + esc(T().brandSub) + "</small></div></div>" +
+    '<div class="top-right"><div class="seg" role="group" aria-label="Language"><button data-act="lang" data-v="en" aria-pressed="' + (S.lang === "en") + '">EN</button><button data-act="lang" data-v="ko" aria-pressed="' + (S.lang === "ko") + '">한국어</button></div>' +
+    (S.view === "setup" ? "" : '<button class="icon-btn" data-act="parent" aria-label="' + esc(T().parentBtn) + '" title="' + esc(T().parentBtn) + '">' + I.gear + "</button>") + "</div>";
+}
+function railHTML(){
+  const now = STAGES.indexOf(S.stage);
+  return T().rail.map((label, i) => {
+    const cls = i === now ? "now" : (i <= S.maxStage ? "done" : "");
+    const dis = i > S.maxStage || !!S.busy;
+    return '<li class="' + cls + '"><button data-act="go" data-v="' + STAGES[i] + '"' + (dis ? " disabled" : "") + (i === now ? ' aria-current="step"' : "") + '><span class="n">' + (i + 1) + "</span>" + esc(label) + "</button></li>";
+  }).join("");
+}
+function recentHTML(){
+  const t = T(), rounds = load(K.rounds, []).slice(0, 5);
+  const body = !rounds.length ? '<p class="info">' + esc(t.recentEmpty) + "</p>" :
+    '<ul class="list">' + rounds.map(r => {
+      const d = new Date(Number(r.at) || 0);
+      const ps = (r.players || []).map(p => esc(p.name) + " " + (Number(p.total) || 0) + "/25").join(" · ");
+      return '<li><span class="m">' + esc(r.motion) + '</span><span class="s">' + (d.getMonth() + 1) + "/" + d.getDate() + " · " + ps + (r.winner ? " · " + esc(r.winner) + " " + esc(t.won) : "") + "</span></li>";
+    }).join("") + "</ul>";
+  return '<section class="block"><h2>' + esc(t.recentTitle) + "</h2>" + body + "</section>";
+}
+function topicHTML(){
+  const t = T();
+  const modes = [["ai", t.modeAi, t.modeAiSub], ["duo", t.modeDuo, t.modeDuoSub]].map(m =>
+    '<button class="mode" data-act="mode" data-v="' + m[0] + '" aria-pressed="' + (S.mode === m[0]) + '"><b>' + esc(m[1]) + "</b><span>" + esc(m[2]) + "</span></button>").join("");
+  const players = active().map(i =>
+    '<div class="prow"><label class="tag" for="p' + i + '-name">' + esc(t.speakerN(i + 1)) + '</label><input id="p' + i + '-name" maxlength="24" autocomplete="off" placeholder="' + esc(t.namePh) + '" value="' + esc(S.players[i].name) + '">' +
+    '<div class="seg" role="group" aria-label="Age">' + [8, 10].map(a => '<button data-act="age" data-p="' + i + '" data-v="' + a + '" aria-pressed="' + (S.players[i].age === a) + '">' + a + "</button>").join("") + "</div></div>").join("");
+  const custom = S.motion.custom != null;
+  const chips = MOTIONS[S.levelTab].map(m =>
+    '<button class="chip" data-act="motion" data-k="' + m.key + '" aria-pressed="' + (!custom && S.motion.key === m.key) + '">' + esc(m[S.lang]) + "</button>").join("");
+  const mt = motionText();
+  const customRow = CFG.allowCustom ? '<div class="row"><input class="input" id="custom-motion" maxlength="160" autocomplete="off" placeholder="' + esc(t.customPh) + '" value="' + esc(custom ? S.motion.custom : "") + '"><button class="ghost" data-act="surprise"' + (S.busy ? " disabled" : "") + ">" + esc(S.busy === "surprise" ? t.surpriseBusy : t.surprise) + "</button></div>" : "";
+  return '<section class="block"><h2>' + esc(t.modeTitle) + '</h2><div class="modes">' + modes + '</div><div class="players">' + players + "</div></section>" +
+    '<section class="block"><h2>' + esc(t.motionTitle) + "</h2>" +
+    '<div class="slip"><div class="slip-head"><span class="eyebrow">' + esc(t.motionEyebrow) + "</span>" + sayBtn("motion") + '</div><p id="slip-text" class="slip-text' + (mt.trim() ? "" : " empty") + '">' + esc(mt.trim() || "…") + "</p></div>" +
+    '<div class="tabs" role="group">' + [[8, t.tabRookie], [10, t.tabJunior]].map(x => '<button class="tab" data-act="tab" data-v="' + x[0] + '" aria-pressed="' + (S.levelTab === x[0]) + '">' + esc(x[1]) + "</button>").join("") + "</div>" +
+    '<div class="chips" id="motion-chips">' + chips + "</div>" + customRow + msgHTML() +
+    '<button class="primary" data-act="build"' + (S.busy ? " disabled" : "") + ">" + esc(t.build) + " →</button></section>" + recentHTML();
+}
+function slipHTML(text, note){
+  return '<div class="slip"><div class="slip-head"><span class="eyebrow">' + esc(T().motionEyebrow) + "</span>" + sayBtn("motion") + '</div><p class="slip-text">' + esc(text) + "</p>" + (note ? '<p class="note">' + esc(note) + "</p>" : "") + "</div>";
+}
+function learnHTML(){
+  const t = T(), L = S.lesson;
+  if (S.busy === "lesson") return slipHTML(motionText()) + loadingHTML(t.lessonBusy);
+  if (!L) return slipHTML(motionText()) + msgHTML() +
+    '<div class="row"><button class="ghost" data-act="go" data-v="topic">' + esc(t.back) + '</button><button class="ghost" data-act="skipLearn">' + esc(t.skipLearn) + "</button></div>";
+  const helper = L.helper ? '<button class="link" data-act="helper">' + esc(S.showHelper ? t.hideKo : t.showKo) + "</button>" + (S.showHelper ? '<div class="card-head"><p class="helper" lang="ko">' + esc(L.helper) + "</p>" + sayBtn("helper") + "</div>" : "") : "";
+  const vocab = L.vocab.length ? '<section class="block"><h2>' + esc(t.wordsTitle) + '</h2><div class="vocab">' + L.vocab.map(v =>
+    '<div class="word"><b>' + esc(v.word) + "</b><span>" + esc(v.meaning) + "</span>" + (v.alt ? "<em>" + esc(v.alt) + "</em>" : "") + "</div>").join("") + "</div></section>" : "";
+  const side = (k, title) => '<div class="side ' + k + '"><h3><span class="dot ' + k + '"></span>' + esc(title) + "</h3>" + L[k].map(r => '<p class="reason">' + esc(r) + "</p>").join("") + "</div>";
+  const bench = (L.agree.length || L.disagree.length) ? '<div class="bench">' + side("agree", t.agreeTitle) + side("disagree", t.disagreeTitle) + "</div>" : "";
+  const warm = L.warmup ? '<div class="warm"><div class="card-head"><span class="eyebrow">' + esc(t.warmupTitle) + "</span>" + sayBtn("warmup") + "</div><p>" + esc(L.warmup) + "</p></div>" : "";
+  const explain = L.explain ? '<div class="card"><div class="card-head"><span class="eyebrow">' + esc(t.explainTitle) + "</span>" + sayBtn("explain") + '</div><p class="explain">' + esc(L.explain) + "</p>" + helper + "</div>" : "";
+  return slipHTML(L.motion, L.changed ? t.changedNote : "") + explain + warm + vocab + bench +
+    '<button class="primary" data-act="toSides">' + esc(t.toSides) + " →</button>";
+}
+function sidesHTML(){
+  const t = T();
+  let top;
+  if (S.mode === "ai") {
+    const kid = nameOf(0);
+    const p = k => {
+      const mine = S.sides[k] === 0;
+      return '<button class="pick ' + k + '" data-act="pick" data-v="' + k + '" aria-pressed="' + mine + '"><b>' + esc(t[k]) + '</b><span class="who">' + esc(mine ? kid : t.pip + " (" + t.pipTag + ")") + "</span></button>";
+    };
+    top = '<section class="block"><h2>' + esc(t.sidesTitleAi(kid)) + '</h2><p class="muted small">' + esc(t.sidesHintAi) + '</p><div class="picks">' + p("agree") + p("disagree") + "</div></section>";
+  } else {
+    const p = k => '<div class="pick on ' + k + '"><b>' + esc(t[k]) + '</b><span class="who">' + esc(nameOf(S.sides[k])) + "</span></div>";
+    top = '<section class="block"><h2>' + esc(t.sidesTitleDuo) + '</h2><div class="picks">' + p("agree") + p("disagree") + '</div><div class="row"><button class="ghost" data-act="swap">' + esc(t.swap) + '</button><button class="ghost" data-act="flip">' + esc(t.flip) + "</button></div>" +
+      (S.flipMsg ? '<p class="small" role="status">' + esc(S.flipMsg) + "</p>" : "") + "</section>";
+  }
+  const think = '<section class="card"><span class="eyebrow">' + esc(t.thinkTitle) + '</span><div class="clock"><span class="time' + (S.think.left <= 0 ? " done" : "") + '" id="think-clock">' + fmt(S.think.left) + '</span><button class="ghost" data-act="think" id="think-btn">' + esc(S.think.on ? t.pause : t.start) + '</button><button class="ghost" data-act="thinkReset">' + esc(t.reset) + '</button></div><p class="small muted">' + esc(t.thinkTip) + "</p></section>";
+  return slipHTML(theMotion()) + top + think + '<button class="primary" data-act="startDebate">' + esc(t.startDebate) + " →</button>";
+}
+function bubbleHTML(turn, idx, live){
+  const t = T();
+  const who = turn.who === "pip" ? t.pip + " (" + t.pipTag + ")" : nameOf(turn.who);
+  const meta = "<span>" + esc(who) + " · " + esc(t.kinds[turn.kind]) + "</span>" + (live ? "" : sayBtn("turn:" + idx));
+  const body = live ? '<p class="thinking">' + esc(t.pipThinking) + "</p>" : "<p>" + esc(turn.text) + "</p>";
+  return '<div class="bubble b-' + turn.side + '"' + (live ? ' id="pip-live"' : "") + '><div class="meta">' + meta + "</div>" + body + "</div>";
+}
+function field(key, label, ph, rows){
+  const mic = SR ? '<button class="mic" data-act="mic" data-k="' + key + '" aria-pressed="' + (S.listening === key) + '">' + I.mic + "<span>" + esc(S.listening === key ? T().stopTalk : T().talk) + "</span></button>" : "";
+  return '<div class="field"><div class="field-head"><label for="f-' + key + '">' + esc(label) + "</label>" + mic + '</div><textarea id="f-' + key + '" data-draft="' + key + '" rows="' + rows + '" placeholder="' + esc(ph) + '">' + esc(S.draft[key] || "") + '</textarea><p class="interim" id="interim-' + key + '" hidden></p></div>';
+}
+function composerHTML(next){
+  const t = T(), k = next.kind, side = next.side;
+  const target = ageOf(next.who) <= 8 ? 60 : 90;
+  let fields;
+  if (k === "opening") {
+    const reasons = (S.lesson && S.lesson[side]) || [];
+    fields = field("point", t.fPoint, t.fPointPh, 2) + field("reason", t.fReason, t.fReasonPh, 2) +
+      (reasons.length ? '<div class="field"><span class="flabel">' + esc(t.useReason) + '</span><div class="chips small">' + reasons.map((r, i) => '<button class="chip chip-' + side + '" data-act="reason" data-i="' + i + '">' + esc(r) + "</button>").join("") + "</div></div>" : "") +
+      field("example", t.fExample, t.fExamplePh, 2);
+  } else {
+    fields = '<div class="chips small">' + t.starters[k].map((s, i) => '<button class="chip" data-act="starter" data-i="' + i + '">' + esc(s.trim()) + "…</button>").join("") + "</div>" + field("free", t.fFree, "", 4);
+  }
+  return '<section class="composer ' + side + '" id="composer"><span class="eyebrow">' + esc(t.kinds[k]) + " · " + esc(t[side]) + "</span><h3>" + esc(t.turnOf(nameOf(next.who))) + '</h3><p class="small">' + esc(t.kindHint[k]) + "</p>" +
+    fields + (SR ? "" : '<p class="small muted">' + esc(t.noMic) + "</p>") + '<p class="small msg" id="mic-msg"' + (S.micMsg ? "" : " hidden") + ">" + esc(S.micMsg) + "</p>" +
+    '<div class="speak"><button class="ghost" data-act="speak" id="speak-btn">' + esc(S.speech.on ? t.stop : t.sayAloud) + '</button><span class="time" id="speech-clock">' + fmt(S.speech.t) + '</span><span class="small muted">' + esc(t.target) + " " + fmt(target) + "</span></div>" +
+    msgHTML() + '<button class="primary" data-act="submit">' + esc(t.give) + "</button></section>";
+}
+function debateHTML(){
+  const t = T(), ord = order();
+  const next = ord[S.turns.length];
+  const bubbles = S.turns.map((x, i) => bubbleHTML(x, i, false)).join("") + (S.busy === "pip" && next ? bubbleHTML(next, -1, true) : "");
+  let tail;
+  if (S.busy === "pip") tail = '<div class="row"><button class="ghost" data-act="cancel">' + esc(t.cancel) + "</button></div>";
+  else if (!next) tail = '<div class="card" id="debate-end"><p>' + esc(t.allDone) + "</p>" + msgHTML() + '<button class="primary" data-act="judge">' + esc(t.judge) + " →</button></div>";
+  else if (next.who === "pip") tail = msgHTML() + '<button class="ghost" data-act="pip">' + esc(t.pipAsk) + "</button>";
+  else tail = composerHTML(next);
+  const n = Math.min(S.turns.length + 1, ord.length);
+  const label = who => who === "pip" ? t.pip + " (" + t.pipTag + ")" : nameOf(who);
+  return slipHTML(theMotion()) +
+    '<div class="benches"><span class="a">' + esc(t.agree) + " · " + esc(label(S.sides.agree)) + '</span><span class="muted">' + esc(t.speechOf(n, ord.length)) + '</span><span class="d">' + esc(t.disagree) + " · " + esc(label(S.sides.disagree)) + "</span></div>" +
+    '<div class="thread">' + bubbles + "</div>" + tail;
+}
+function ballotHTML(){
+  const t = T(), B = S.ballot;
+  if (S.busy === "judge") return slipHTML(theMotion()) + loadingHTML(t.judgeBusy);
+  if (!B) return slipHTML(theMotion()) + msgHTML() + '<div class="row"><button class="ghost" data-act="go" data-v="debate">' + esc(t.back) + "</button></div>";
+  const decision = B.winner ? '<section class="decision"><span class="eyebrow">' + esc(t.decision) + '</span><p class="who">' + esc(t.wins(B.winner)) + "</p>" + (B.why ? "<p>" + esc(B.why) + "</p>" : "") + "</section>" : "";
+  const cards = B.players.map(p =>
+    '<article class="score ' + p.side + '"><header><div class="row"><b>' + esc(p.name) + '</b><span class="pill ' + p.side + '">' + esc(t[p.side]) + '</span></div><span class="total"><strong>' + p.total + "</strong>/25 " + esc(t.points) + "</span></header>" +
+    '<div class="rubric">' + CRIT.map(c => "<div><span>" + esc(t.crit[c]) + '</span><span class="dots" role="img" aria-label="' + p.scores[c] + ' / 5">' + [1, 2, 3, 4, 5].map(n => "<i" + (n <= p.scores[c] ? ' class="on"' : "") + "></i>").join("") + "</span></div>").join("") + "</div>" +
+    '<div class="gg">' + (p.glow ? "<div><b>" + esc(t.glow) + "</b>" + esc(p.glow) + "</div>" : "") + (p.grow ? "<div><b>" + esc(t.grow) + "</b>" + esc(p.grow) + "</div>" : "") + "</div>" +
+    (p.bestLine ? '<div><span class="eyebrow">' + esc(t.bestLine) + '</span><p class="quote">“' + esc(p.bestLine) + "”</p></div>" : "") +
+    (p.tryThis ? '<div><span class="eyebrow">' + esc(t.tryThis) + "</span><p>" + esc(p.tryThis) + "</p></div>" : "") +
+    "</article>").join("");
+  const table = B.tableTalk ? '<section class="warm"><div class="card-head"><span class="eyebrow">' + esc(t.tableTalk) + "</span>" + sayBtn("table") + "</div><p>" + esc(B.tableTalk) + '</p><span class="small muted">' + esc(t.tableNote) + "</span></section>" : "";
+  return slipHTML(theMotion()) + decision + cards + table +
+    '<div class="actions"><button class="primary" data-act="rematch">' + esc(t.rematch) + '</button><button class="ghost" data-act="newRound">' + esc(t.newRound) + "</button></div>";
+}
+
+/* ----- Parent views ----- */
+function pmsgHTML(){ return S.pmsg ? '<p class="' + (S.pmsgOk ? "okmsg" : "msg") + '" role="status">' + esc(S.pmsg) + "</p>" : ""; }
+function setupHTML(){
+  const t = T();
+  const firstRun = !CFG.key;
+  return '<section class="block"><h2>' + esc(t.setupTitle) + "</h2><p>" + esc(t.setupIntro) + '</p><ol class="steps">' + t.setupSteps.map(s => "<li>" + s + "</li>").join("") + "</ol></section>" +
+    '<form class="card form" id="setup-form" autocomplete="off">' +
+    '<label>' + esc(t.keyLabel) + '<input class="input" id="setup-key" type="password" placeholder="' + esc(t.keyPh) + '" autocomplete="off" spellcheck="false"></label>' +
+    (firstRun ? '<label>' + esc(t.pinLabel) + '<input class="input pin" id="setup-pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*"></label>' +
+      '<label>' + esc(t.pin2Label) + '<input class="input pin" id="setup-pin2" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*"></label>' : "") +
+    pmsgHTML() +
+    '<button class="primary" type="submit"' + (S.busy ? " disabled" : "") + ">" + esc(S.busy === "test" ? t.testing : t.saveTest) + "</button>" +
+    (firstRun ? "" : '<button class="ghost" type="button" data-act="parentBack">' + esc(t.back) + "</button>") + "</form>";
+}
+function gateHTML(){
+  const t = T();
+  return '<form class="card form" id="gate-form" autocomplete="off"><h2 class="h2">' + esc(t.gateTitle) + "</h2><label>" + esc(t.gateHint) +
+    '<input class="input pin" id="gate-pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" autofocus></label>' + pmsgHTML() +
+    '<div class="row"><button class="primary" type="submit">' + esc(t.open) + '</button></div><button class="ghost" type="button" data-act="lock">' + esc(t.back) + "</button></form>";
+}
+function parentHTML(){
+  const t = T();
+  const u = load(K.usage, {})[monthKey()] || {calls:0, input:0, output:0};
+  const rounds = load(K.rounds, []);
+  const hist = !rounds.length ? '<p class="muted">' + esc(t.historyEmpty) + "</p>" : rounds.map(r => {
+    const d = new Date(Number(r.at) || 0);
+    const when = d.getFullYear() + "." + (d.getMonth() + 1) + "." + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    const ps = (r.players || []).map(p => esc(p.name) + " " + (Number(p.total) || 0) + "/25").join(" · ");
+    return "<details><summary>" + esc(r.motion) + '</summary><p class="small muted">' + when + " · " + ps + (r.winner ? " · " + esc(r.winner) + " " + esc(t.won) : "") + '</p><div class="tx">' +
+      (r.turns || []).map(x => "<p><b>" + esc(x.name) + " · " + esc((t.kinds[x.kind] || x.kind)) + "</b><br>" + esc(x.text) + "</p>").join("") + "</div></details>";
+  }).join("");
+  return '<div class="row" style="justify-content:space-between"><h2 class="h2">' + esc(t.parentTitle) + '</h2><button class="ghost" data-act="lock">' + esc(t.lock) + "</button></div>" + pmsgHTML() +
+    '<section class="card"><span class="eyebrow">' + esc(t.keySection) + "</span><p>" + esc(t.keySaved(maskKey(CFG.key))) + '</p><div class="row"><button class="ghost" data-act="test"' + (S.busy ? " disabled" : "") + ">" + esc(S.busy === "test" ? t.testing : t.test) + '</button><button class="ghost" data-act="changeKey">' + esc(t.changeKey) + "</button></div></section>" +
+    '<form class="card form" id="model-form"><span class="eyebrow">' + esc(t.modelSection) + "</span>" +
+    "<label>" + esc(t.fastModel) + '<input class="input mono" id="m-fast" value="' + esc(CFG.fastModel) + '" spellcheck="false" autocomplete="off"></label>' +
+    "<label>" + esc(t.smartModel) + '<input class="input mono" id="m-smart" value="' + esc(CFG.smartModel) + '" spellcheck="false" autocomplete="off"></label>' +
+    '<label class="toggle"><span>' + esc(t.judgeSmart) + '</span><input type="checkbox" id="o-judge"' + (CFG.judgeSmart ? " checked" : "") + "></label>" +
+    '<span class="eyebrow">' + esc(t.optSection) + "</span>" +
+    '<label class="toggle"><span>' + esc(t.optRead) + '</span><input type="checkbox" id="o-read"' + (CFG.readAloud ? " checked" : "") + "></label>" +
+    '<label class="toggle"><span>' + esc(t.optCustom) + '</span><input type="checkbox" id="o-custom"' + (CFG.allowCustom ? " checked" : "") + "></label>" +
+    '<button class="ghost" type="submit">' + esc(t.save) + "</button></form>" +
+    '<form class="card form" id="pin-form" autocomplete="off"><span class="eyebrow">' + esc(t.pinSection) + "</span><label>" + esc(t.newPin) + '<input class="input pin" id="new-pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*"></label><button class="ghost" type="submit">' + esc(t.savePin) + "</button></form>" +
+    '<section class="card"><span class="eyebrow">' + esc(t.usageSection) + '</span><p class="mono">' + esc(t.usageLine(u.calls, u.input, u.output)) + '</p><p class="small muted">' + esc(t.usageNote) + "</p></section>" +
+    '<section class="card"><span class="eyebrow">' + esc(t.safetySection) + '</span><p class="small">' + esc(t.safetyText) + "</p></section>" +
+    '<section class="card"><span class="eyebrow">' + esc(t.historySection) + "</span>" + hist +
+    (rounds.length ? '<button class="ghost danger" data-act="clearHistory">' + esc(S.confirmClear ? t.confirmClear : t.clearHistory) + "</button>" : "") + "</section>";
+}
+
+function render(){
+  document.documentElement.lang = S.lang;
+  $("#top").innerHTML = topHTML();
+  const inStage = S.view === "stage" || S.view === "topic";
+  $("#rail-nav").hidden = !inStage;
+  if (inStage) $("#rail").innerHTML = railHTML();
+  let html;
+  if (S.view === "setup") html = setupHTML();
+  else if (S.view === "gate") html = gateHTML();
+  else if (S.view === "parent") html = parentHTML();
+  else html = ({topic:topicHTML, learn:learnHTML, sides:sidesHTML, debate:debateHTML, ballot:ballotHTML})[S.stage]();
+  $("#view").innerHTML = html;
+}
+
+/* ===== Timers ===== */
+function tickThink(){
+  S.think.left -= 1;
+  const el = $("#think-clock");
+  if (el) { el.textContent = fmt(S.think.left); if (S.think.left <= 0) el.classList.add("done"); }
+  if (S.think.left <= 0) { clearInterval(S.think.id); S.think.on = false; const b = $("#think-btn"); if (b) b.textContent = T().start; }
+}
+function tickSpeech(){
+  S.speech.t += 1;
+  const el = $("#speech-clock");
+  const next = order()[S.turns.length];
+  const target = next && ageOf(next.who) <= 8 ? 60 : 90;
+  if (el) { el.textContent = fmt(S.speech.t); el.classList.toggle("over", S.speech.t > target); }
+}
+
+/* ===== Events ===== */
+function insertInto(key, text, replace, noFocus){
+  const cur = S.draft[key] || "";
+  S.draft[key] = replace ? text : (cur && !/\s$/.test(cur) ? cur + " " : cur) + text;
+  const ta = $("#f-" + key);
+  if (ta) { ta.value = S.draft[key]; if (!noFocus) { ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {} } }
+}
+function sayRef(ref){
+  const L = S.lesson || {};
+  if (ref === "motion") return S.view === "stage" && S.stage !== "topic" ? theMotion() : motionText();
+  if (ref === "explain") return L.explain;
+  if (ref === "helper") return L.helper;
+  if (ref === "warmup") return L.warmup;
+  if (ref === "table") return S.ballot && S.ballot.tableTalk;
+  if (ref.indexOf("turn:") === 0) { const x = S.turns[+ref.slice(5)]; return x && x.text; }
+  return "";
+}
+async function testConnection(){
+  S.busy = "test"; S.pmsg = ""; render();
+  try { await callClaude("Reply with the single word OK.", {maxTokens:10, system:"You are a connection test."}); S.pmsg = T().testOk; S.pmsgOk = true; }
+  catch (e) { S.pmsg = errCopy(e); S.pmsgOk = false; }
+  S.busy = ""; render();
+  return S.pmsgOk;
+}
+const ACT = {
+  lang: b => { S.lang = b.dataset.v; S.flipMsg = ""; S.micMsg = ""; if (S.err && !S.retry) S.err = ""; stopMic(); savePrefs(); render(); },
+  mode: b => { S.mode = b.dataset.v; S.sides = defaultSides(); S.flipMsg = ""; savePrefs(); render(); },
+  age: b => { const i = +b.dataset.p; S.players[i].age = +b.dataset.v; if (i === 0) S.levelTab = +b.dataset.v; savePrefs(); render(); },
+  tab: b => { S.levelTab = +b.dataset.v; render(); },
+  motion: b => { const m = MOTIONS[S.levelTab].find(x => x.key === b.dataset.k); if (m) { S.motion = m; S.lastPreset = m; S.err = ""; } render(); },
+  surprise: () => { if (!S.busy) surprise(); },
+  build: () => { if (!S.busy) buildLesson(); },
+  cancel: () => { if (S.ctl) S.ctl.abort(); },
+  retry: () => { const r = S.retry; S.err = ""; S.retry = ""; if (r === "build") buildLesson(); else if (r === "pip") runPip(); else if (r === "judge") runJudge(); else if (r === "surprise") surprise(); else render(); },
+  go: b => { const i = STAGES.indexOf(b.dataset.v); if (i >= 0 && i <= S.maxStage && !S.busy) setStage(b.dataset.v); },
+  helper: () => { S.showHelper = !S.showHelper; render(); },
+  skipLearn: () => { S.lesson = {motion:motionText().trim(), changed:false, explain:"", helper:"", vocab:[], agree:[], disagree:[], warmup:""}; S.err = ""; setStage("sides"); },
+  toSides: () => setStage("sides"),
+  pick: b => { S.sides = b.dataset.v === "agree" ? {agree:0, disagree:"pip"} : {agree:"pip", disagree:0}; render(); },
+  swap: () => { S.sides = {agree:S.sides.disagree, disagree:S.sides.agree}; S.flipMsg = ""; render(); },
+  flip: () => { const first = Math.random() < 0.5 ? 0 : 1; S.sides = {agree:first, disagree:1 - first}; S.flipMsg = T().flipped(nameOf(first)); render(); },
+  think: () => {
+    if (S.think.on) { clearInterval(S.think.id); S.think.on = false; }
+    else { if (S.think.left <= 0) S.think.left = youngest() === 8 ? 60 : 120; S.think.on = true; S.think.id = setInterval(tickThink, 1000); }
+    render();
+  },
+  thinkReset: () => { clearInterval(S.think.id); S.think.on = false; S.think.left = youngest() === 8 ? 60 : 120; render(); },
+  startDebate: () => { S.turns = []; S.ballot = null; S.saved = false; S.draft = {}; S.maxStage = 3; setStage("debate"); runPip(); },
+  reason: b => { const next = order()[S.turns.length]; const r = next && S.lesson && S.lesson[next.side][+b.dataset.i]; if (r) insertInto("reason", r, false); },
+  starter: b => { const next = order()[S.turns.length]; const s = next && T().starters[next.kind] && T().starters[next.kind][+b.dataset.i]; if (s) insertInto("free", s, false); },
+  mic: b => { const k = b.dataset.k; if (S.listening === k) stopMic(); else startMic(k); },
+  say: b => { const text = sayRef(b.dataset.ref); if (text) { stopMic(); speak(text); } },
+  speak: b => {
+    if (S.speech.on) { clearInterval(S.speech.id); S.speech.on = false; }
+    else { S.speech.t = 0; S.speech.on = true; S.speech.id = setInterval(tickSpeech, 1000); const el = $("#speech-clock"); if (el) { el.textContent = fmt(0); el.classList.remove("over"); } }
+    b.textContent = S.speech.on ? T().stop : T().sayAloud;
+  },
+  submit: () => {
+    const next = order()[S.turns.length];
+    if (!next || next.who === "pip") return;
+    stopMic();
+    const text = next.kind === "opening"
+      ? ["point", "reason", "example"].map(k => (S.draft[k] || "").trim()).filter(Boolean).join(" ")
+      : (S.draft.free || "").trim();
+    if (text.length < 5) { S.err = T().tooShort; S.retry = ""; render(); const c = $("#composer"); if (c) c.scrollIntoView({block:"end"}); return; }
+    clearInterval(S.speech.id); S.speech.on = false; S.speech.t = 0;
+    S.turns.push({who:next.who, side:next.side, kind:next.kind, text:text.slice(0, 1200)});
+    S.draft = {}; S.err = ""; S.micMsg = "";
+    render(); scrollEnd(); runPip();
+  },
+  pip: () => runPip(),
+  judge: () => { S.ballot = null; S.saved = false; setStage("ballot"); runJudge(); },
+  rematch: () => { S.sides = {agree:S.sides.disagree, disagree:S.sides.agree}; S.turns = []; S.ballot = null; S.saved = false; S.draft = {}; S.flipMsg = ""; S.maxStage = 2; setStage("sides"); },
+  newRound: () => { S.lesson = null; S.turns = []; S.ballot = null; S.saved = false; S.draft = {}; S.maxStage = 0; setStage("topic"); },
+  /* parent */
+  parent: () => { if (S.busy) return; stopMic(); stopSpeaking(); stopTimers(); S.pmsg = ""; S.view = CFG.pin ? "gate" : "parent"; render(); },
+  lock: () => { S.pmsg = ""; S.confirmClear = false; S.view = "stage"; render(); },
+  parentBack: () => { S.pmsg = ""; S.view = "parent"; render(); },
+  test: () => { if (!S.busy) testConnection(); },
+  changeKey: () => { S.pmsg = ""; S.view = "setup"; render(); },
+  clearHistory: () => {
+    if (!S.confirmClear) { S.confirmClear = true; render(); return; }
+    store(K.rounds, []); S.confirmClear = false; S.pmsg = T().cleared; S.pmsgOk = true; render();
+  }
+};
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]");
+  if (!b || b.disabled) return;
+  const f = ACT[b.dataset.act];
+  if (f) { e.preventDefault(); f(b, e); }
+});
+document.addEventListener("input", e => {
+  const el = e.target;
+  if (el.id === "p0-name" || el.id === "p1-name") { S.players[+el.id[1]].name = el.value.slice(0, 24); savePrefs(); }
+  else if (el.id === "custom-motion") {
+    const v = el.value;
+    S.motion = v.trim() ? {custom:v} : S.lastPreset;
+    const st = $("#slip-text");
+    if (st) { st.textContent = motionText().trim() || "…"; st.classList.toggle("empty", !motionText().trim()); }
+    document.querySelectorAll("#motion-chips .chip").forEach(c => c.setAttribute("aria-pressed", String(!v.trim() && c.dataset.k === S.lastPreset.key)));
+  }
+  else if (el.dataset && el.dataset.draft) { S.draft[el.dataset.draft] = el.value; }
+});
+document.addEventListener("submit", async e => {
+  const f = e.target;
+  e.preventDefault();
+  const t = T();
+  if (f.id === "setup-form") {
+    const key = $("#setup-key").value.trim();
+    if (key.length < 20) { S.pmsg = t.keyShort; S.pmsgOk = false; render(); return; }
+    if (!CFG.key) {
+      const p1 = $("#setup-pin").value.trim(), p2 = $("#setup-pin2").value.trim();
+      if (!/^\d{4}$/.test(p1)) { S.pmsg = t.pinShort; S.pmsgOk = false; render(); $("#setup-key").value = key; return; }
+      if (p1 !== p2) { S.pmsg = t.pinMismatch; S.pmsgOk = false; render(); $("#setup-key").value = key; return; }
+      CFG.pin = p1;
+    }
+    const oldKey = CFG.key;
+    CFG.key = key;
+    const ok = await testConnection();
+    if (ok) { saveCfg(); S.view = oldKey ? "parent" : "stage"; S.stage = oldKey ? S.stage : "topic"; render(); }
+    else { CFG.key = oldKey; if (!oldKey) CFG.pin = ""; render(); const k = $("#setup-key"); if (k) k.value = key; }
+  } else if (f.id === "gate-form") {
+    if ($("#gate-pin").value.trim() === CFG.pin) { S.pmsg = ""; S.view = "parent"; render(); }
+    else { S.pmsg = t.gateWrong; S.pmsgOk = false; render(); }
+  } else if (f.id === "model-form") {
+    CFG.fastModel = $("#m-fast").value.trim() || "claude-haiku-5-5";
+    CFG.smartModel = $("#m-smart").value.trim() || "claude-sonnet-5-5";
+    CFG.judgeSmart = $("#o-judge").checked; CFG.readAloud = $("#o-read").checked; CFG.allowCustom = $("#o-custom").checked;
+    if (!CFG.allowCustom && S.motion.custom != null) S.motion = S.lastPreset;
+    saveCfg(); S.pmsg = t.saved; S.pmsgOk = true; render(); window.scrollTo({top:0});
+  } else if (f.id === "pin-form") {
+    const p = $("#new-pin").value.trim();
+    if (!/^\d{4}$/.test(p)) { S.pmsg = t.pinShort; S.pmsgOk = false; }
+    else { CFG.pin = p; saveCfg(); S.pmsg = t.pinSaved; S.pmsgOk = true; }
+    render(); window.scrollTo({top:0});
+  }
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden) { stopMic(); stopSpeaking(); } });
+
+if (S.view !== "setup") { S.view = "stage"; S.stage = "topic"; }
+render();
+
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+}
+})();
+</script>
+</body>
+</html>
