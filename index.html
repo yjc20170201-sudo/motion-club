@@ -9,7 +9,10 @@
 <meta name="theme-color" content="#16203B">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Motion Club">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Gowun+Dodum&family=Jua&display=swap">
@@ -213,6 +216,18 @@ textarea:focus{outline:none;border-color:var(--ink)}
 .list .s{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
 .actions{display:grid;gap:8px}
 
+/* Study helpers */
+.goal{background:var(--ok-bg);color:var(--ok-ink);border-radius:12px;padding:10px 12px;display:grid;gap:2px;font-size:16px}
+.goal b{font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.howto{margin:0;padding-left:22px;display:grid;gap:4px;font-size:16px}
+.progress{display:grid;gap:8px}
+.prog{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
+.prog b{font-family:var(--font-display);font-weight:600;font-size:17px}
+.prog span{display:block;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.spark{display:flex;align-items:flex-end;gap:4px;height:34px;flex:none}
+.spark i{width:10px;border-radius:3px 3px 0 0;background:var(--agree);min-height:3px}
+.word-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
+
 /* Parent area */
 .form{display:grid;gap:10px}
 .form label{display:grid;gap:4px;font-size:14px;font-weight:700;color:var(--muted)}
@@ -245,6 +260,7 @@ details .tx p b{color:var(--muted);font-size:13px}
   <main id="view" class="block" aria-live="polite"></main>
 </div>
 
+<script src="lessons.js"></script>
 <script>
 (function(){
 "use strict";
@@ -331,11 +347,18 @@ const STR = {
     turnOf:n=>n+"'s turn",
     fPoint:"My side", fPointPh:"I think that…", fReason:"Reason", fReasonPh:"because…",
     fExample:"Example", fExamplePh:"For example…", fFree:"Your speech",
-    useReason:"Tap a reason card to use it",
+    useReason:"Tap a reason card to use it", ideas:"Need an idea? Tap one",
+    goalTitle:"Your goal today", goalOf:n=>n+"'s goal today",
+    howTitle:"How to make a strong speech",
+    howSteps:["Say your side: “I agree that…” or “I disagree that…”","Give a reason: “because…”","Give an example: “For example…”"],
+    howRebut:"To answer back: “You said… but I think… because…”",
+    progressTitle:"Progress", roundsN:n=>n+(n===1?" round":" rounds"), best:"best",
+    installIos:"On an iPad, do this first: in Safari tap the Share button and choose “Add to Home Screen”. Then open Motion Club from the new icon and finish setup there, so the key stays saved.",
+    installOther:"Tip: in the browser menu choose “Add to Home screen” (or “Install app”), then open Motion Club from the new icon and finish setup there.",
     starters:{rebuttal:["You said ","but I think ","That's not always true, because "], closing:["In conclusion, ","The most important reason is ","That's why "]},
-    talk:"Talk", stopTalk:"Stop", listening:"Listening… speak now", micDenied:"The microphone is blocked. Ask a parent to allow it in Chrome settings.",
+    talk:"Talk", stopTalk:"Stop", listening:"Listening… speak now", micDenied:"The microphone is turned off for this app. Ask a parent to allow it, or tap the microphone on the keyboard instead.", micTrouble:"The Talk button isn't working on this device. Tap the microphone on the keyboard and speak instead.",
     noMic:"Tip: tap the microphone on your keyboard to talk instead of typing.",
-    sayAloud:"Practice out loud", stop:"Stop", target:"goal", readAloud:"Read aloud",
+    sayAloud:"Practice out loud", stop:"Stop", target:"target time", readAloud:"Read aloud",
     give:"Give my speech", tooShort:"Say or write at least one full sentence.",
     pip:"Pip", pipTag:"AI", pipThinking:"Pip is thinking…", pipAsk:"Ask Pip to speak",
     allDone:"All six speeches are done.", judge:"Ask the judge",
@@ -412,11 +435,18 @@ const STR = {
     turnOf:n=>n+" 차례",
     fPoint:"내 주장", fPointPh:"제 생각은…", fReason:"이유", fReasonPh:"왜냐하면…",
     fExample:"예시", fExamplePh:"예를 들어…", fFree:"내 발언",
-    useReason:"이유 카드를 누르면 바로 들어가요",
+    useReason:"이유 카드를 누르면 바로 들어가요", ideas:"생각이 안 나면 눌러 보세요",
+    goalTitle:"오늘의 목표", goalOf:n=>n+"의 오늘 목표",
+    howTitle:"발언을 잘하는 방법",
+    howSteps:["내 편 말하기: “저는 …에 찬성합니다.” 또는 “저는 …에 반대합니다.”","이유 말하기: “왜냐하면 …”","예시 들기: “예를 들어 …”"],
+    howRebut:"반박할 때: “상대는 …라고 했지만, 제 생각은 … 왜냐하면 …”",
+    progressTitle:"실력 기록", roundsN:n=>n+"번 토론", best:"최고",
+    installIos:"아이패드에서는 이것부터 하세요. 사파리에서 공유 버튼을 누르고 ‘홈 화면에 추가’를 고르세요. 그다음 새로 생긴 아이콘으로 Motion Club을 열고 거기서 설정을 마쳐야 키가 계속 저장돼요.",
+    installOther:"팁: 브라우저 메뉴에서 ‘홈 화면에 추가’(또는 ‘앱 설치’)를 한 뒤, 새 아이콘으로 Motion Club을 열어서 설정을 마치세요.",
     starters:{rebuttal:["상대는 ","라고 했지만, ","그건 항상 맞지는 않아요. 왜냐하면 "], closing:["결론적으로, ","가장 중요한 이유는 ","그래서 "]},
-    talk:"말하기", stopTalk:"멈춤", listening:"듣고 있어요… 지금 말해요", micDenied:"마이크가 막혀 있어요. 부모님께 크롬 설정에서 허용해 달라고 하세요.",
+    talk:"말하기", stopTalk:"멈춤", listening:"듣고 있어요… 지금 말해요", micDenied:"이 앱의 마이크가 꺼져 있어요. 부모님께 허용해 달라고 하거나, 키보드의 마이크 버튼을 눌러 말해 보세요.", micTrouble:"이 기기에서는 말하기 버튼이 잘 안 돼요. 키보드의 마이크 버튼을 누르고 말해 보세요.",
     noMic:"팁: 키보드의 마이크 버튼을 누르면 말로 입력할 수 있어요.",
-    sayAloud:"소리 내어 연습", stop:"멈춤", target:"목표", readAloud:"읽어 주기",
+    sayAloud:"소리 내어 연습", stop:"멈춤", target:"목표 시간", readAloud:"읽어 주기",
     give:"발언하기", tooShort:"한 문장 이상 말하거나 써 주세요.",
     pip:"핍", pipTag:"AI", pipThinking:"핍이 생각 중…", pipAsk:"핍에게 발언 요청",
     allDone:"여섯 번의 발언이 모두 끝났어요.", judge:"판정 받기",
@@ -461,6 +491,7 @@ const STR = {
     save:"저장", saved:"저장했어요."
   }
 };
+const LESSONS = window.MC_LESSONS || {};
 const CRIT = ["claim","reasons","examples","listening","clarity"];
 const STAGES = ["topic","learn","sides","debate","ballot"];
 
@@ -479,13 +510,13 @@ const S = {
   levelTab:8,
   motion:MOTIONS[8][0], lastPreset:MOTIONS[8][0],
   view:"topic", stage:"topic", maxStage:0,
-  lesson:null, showHelper:false,
+  lesson:null, lessonKey:"", showHelper:false,
   sides:{agree:0, disagree:"pip"}, flipMsg:"",
   turns:[], draft:{},
   ballot:null, saved:false,
   busy:"", err:"", retry:"", ctl:null,
   think:{left:0,on:false,id:0}, speech:{t:0,on:false,id:0},
-  listening:"", micMsg:"",
+  listening:"", micMsg:"", micOff:false,
   pmsg:"", pmsgOk:false, confirmClear:false, editKey:false
 };
 (function(){
@@ -600,6 +631,18 @@ function errCopy(e){
   return ({auth:t.eAuth, credit:t.eCredit, model:t.eModel, rate:t.eRate, busy:t.eBusy, net:t.eNet, refused:t.eRefused, nokey:t.needKey})[c] || t.eOops;
 }
 
+/* ===== Progress: past rounds per child ===== */
+function roundsOf(name){
+  const n = str(name).toLowerCase();
+  if (!n) return [];
+  return load(K.rounds, []).map(r => (r.players || []).find(p => str(p && p.name).toLowerCase() === n)).filter(Boolean);
+}
+// The judge's "next time" tip from the child's most recent round becomes today's goal.
+function lastGoal(name){
+  const p = roundsOf(name).find(p => str(p.grow));
+  return p ? str(p.grow) : "";
+}
+
 /* ===== Prompts ===== */
 function levelGuide(age){
   return age <= 8
@@ -647,6 +690,7 @@ function pipPrompt(next){
   ].join("\n");
 }
 function judgePrompt(){
+  const goals = active().map(i => { const g = lastGoal(nameOf(i)); return g ? nameOf(i) + ': "' + g + '"' : ""; }).filter(Boolean).join("; ");
   const roster = active().map(i => nameOf(i) + " (age " + S.players[i].age + ", " + sideOf(i) + ")").join("; ");
   const pipLine = S.mode === "ai" ? "\n" + T().pip + " is an AI practice partner (" + sideOf("pip") + "). Do not score " + T().pip + ", but you may pick " + T().pip + " as the winner." : "";
   return [
@@ -655,6 +699,7 @@ function judgePrompt(){
     "Children: " + roster + pipLine,
     "Full debate:", transcript(), "",
     "Judge each child for their age: a strong speech from an 8-year-old can be 2-3 simple sentences.",
+    goals ? "Goal each child was given after their last round: " + goals + ". If a child did what their goal asked, praise that in glow. Make grow a new, different tip." : "",
     "Score each child 1-5 on: claim (clear position), reasons (explains why), examples (real-life examples), listening (answers what the other side said), clarity (easy to follow and polite).",
     "Reply with only a JSON object in this shape, with no other text:",
     '{"players":[{"name":"child name exactly as given","scores":{"claim":3,"reasons":3,"examples":3,"listening":3,"clarity":3},"glow":"one specific thing they did well","grow":"one specific, doable tip for next time","bestLine":"their strongest words copied exactly from their speeches, at most 15 words","tryThis":"one of their sentences rewritten to be stronger"}],"decision":{"winner":"name of the speaker who argued better","why":"1-2 sentences a child understands"},"tableTalk":"one follow-up question for the family to debate face to face at dinner"}',
@@ -664,10 +709,42 @@ function judgePrompt(){
 
 /* ===== Speech: listen and read aloud ===== */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null;
-function stopMic(){
-  if (rec) { try { rec.onend = null; rec.stop(); } catch (e) {} rec = null; }
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const STANDALONE = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+const micOn = () => !!SR && !S.micOff;
+let rec = null, micTimer = 0, micFails = 0, micWorked = false, afterMic = null, afterMicTimer = 0;
+function micNote(text){
+  S.micMsg = text;
+  const m = $("#mic-msg");
+  if (m) { m.textContent = text; m.hidden = !text; }
+}
+// discard=true drops anything still being recognised; otherwise the last words are kept.
+function stopMic(discard){
+  clearTimeout(micTimer);
+  if (rec) {
+    const r = rec; rec = null;
+    try { r.onend = null; r.onerror = null; if (discard) { r.onresult = null; r.abort(); } else r.stop(); } catch (e) {}
+  }
   if (S.listening) { const k = S.listening; S.listening = ""; refreshMic(k); }
+}
+// Some devices (iPad home-screen apps on some versions) expose the Talk feature but never return words.
+// After it fails, switch to the keyboard-microphone tip instead of leaving a dead button.
+function micFail(text, hard){
+  stopMic(true);
+  if (micWorked && !hard) return;
+  micFails += 1;
+  if (hard || micFails >= 2) {
+    S.micOff = true; S.micMsg = "";
+    if (S.view === "stage" && S.stage === "debate") render();
+  } else micNote(text);
+}
+// If the child taps the big button while still talking, wait briefly for the last words.
+function finishMicThen(fn){
+  if (!rec || !S.listening) return false;
+  afterMic = fn;
+  afterMicTimer = setTimeout(() => { const f = afterMic; afterMic = null; stopMic(true); if (f) f(); }, 1500);
+  try { rec.stop(); } catch (e) {}
+  return true;
 }
 function refreshMic(key){
   const b = document.querySelector('.mic[data-k="' + key + '"]');
@@ -676,12 +753,14 @@ function refreshMic(key){
   if (i) { i.hidden = S.listening !== key; if (S.listening !== key) i.textContent = ""; else i.textContent = T().listening; }
 }
 function startMic(key){
-  stopMic(); stopSpeaking();
-  if (!SR) return;
-  const r = new SR();
+  stopMic(true); stopSpeaking();
+  if (!micOn()) return;
+  let r;
+  try { r = new SR(); } catch (e) { micFail(T().micTrouble, true); return; }
   r.lang = S.lang === "ko" ? "ko-KR" : "en-US";
   r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
   r.onresult = e => {
+    micWorked = true; micFails = 0; clearTimeout(micTimer);
     let interim = "";
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const res = e.results[i];
@@ -692,26 +771,53 @@ function startMic(key){
     if (el) el.textContent = interim || T().listening;
   };
   r.onerror = e => {
-    if (e.error === "not-allowed" || e.error === "service-not-allowed") { S.micMsg = T().micDenied; const m = $("#mic-msg"); if (m) { m.textContent = S.micMsg; m.hidden = false; } }
+    const err = e && e.error;
+    if (err === "no-speech" || err === "aborted") return;
+    if (err === "not-allowed") { stopMic(true); micNote(T().micDenied); }
+    else micFail(T().micTrouble, err === "service-not-allowed");
   };
-  r.onend = () => { if (rec === r) { rec = null; const k = S.listening; S.listening = ""; refreshMic(k); } };
-  rec = r; S.listening = key;
-  try { r.start(); } catch (e) { rec = null; S.listening = ""; }
+  r.onend = () => {
+    if (rec !== r) return;
+    clearTimeout(micTimer); rec = null;
+    const k = S.listening; S.listening = ""; refreshMic(k);
+    if (afterMic) { clearTimeout(afterMicTimer); const f = afterMic; afterMic = null; f(); }
+  };
+  rec = r; S.listening = key; micNote("");
+  try { r.start(); } catch (e) { rec = null; S.listening = ""; refreshMic(key); micFail(T().micTrouble); return; }
+  micTimer = setTimeout(() => { if (rec === r) micFail(T().micTrouble); }, 12000);
   refreshMic(key);
 }
-const canSpeak = "speechSynthesis" in window;
+const canSpeak = "speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function";
+// iPad and iPhone only let a page speak after a tap has started speech once.
+// The first tap anywhere starts a silent utterance, so Pip's later speeches can be read out automatically.
+let voiceUnlocked = false;
+function unlockVoice(e){
+  if (voiceUnlocked || !canSpeak) return;
+  voiceUnlocked = true;
+  if (e && e.target && e.target.closest && e.target.closest('[data-act="say"]')) return;
+  try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch (err) {}
+}
+document.addEventListener("click", unlockVoice, true);
+document.addEventListener("keydown", unlockVoice, true);
 function stopSpeaking(){ if (canSpeak) { try { speechSynthesis.cancel(); } catch (e) {} } }
+function pickVoice(lang){
+  try {
+    const norm = v => (v.lang || "").replace("_", "-");
+    const vs = speechSynthesis.getVoices().filter(v => norm(v).toLowerCase().indexOf(lang.slice(0, 2)) === 0);
+    return vs.find(v => norm(v) === lang) || vs[0] || null;
+  } catch (e) { return null; }
+}
 function speak(text){
   if (!canSpeak || !text) return;
-  stopSpeaking();
-  const lang = /[가-힣]/.test(text) ? "ko-KR" : "en-US";
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang; u.rate = 0.95;
   try {
-    const v = speechSynthesis.getVoices().find(v => (v.lang || "").replace("_","-").toLowerCase().startsWith(lang.slice(0,2)));
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    const lang = /[\uac00-\ud7a3]/.test(text) ? "ko-KR" : "en-US";
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang; u.rate = 0.95;
+    const v = pickVoice(lang);
     if (v) u.voice = v;
+    speechSynthesis.speak(u);
   } catch (e) {}
-  speechSynthesis.speak(u);
 }
 if (canSpeak) { try { speechSynthesis.getVoices(); } catch (e) {} }
 
@@ -721,7 +827,7 @@ function stopTimers(){
   clearInterval(S.speech.id); S.speech.on = false; S.speech.t = 0;
 }
 function setStage(name){
-  stopTimers(); stopMic(); stopSpeaking();
+  stopTimers(); stopMic(true); stopSpeaking();
   S.view = "stage"; S.stage = name; S.err = "";
   S.maxStage = Math.max(S.maxStage, STAGES.indexOf(name));
   if (name === "sides") S.think.left = youngest() === 8 ? 60 : 120;
@@ -737,8 +843,9 @@ async function buildLesson(){
   if (!motion) { S.err = T().needMotion; S.retry = ""; render(); return; }
   S.turns = []; S.ballot = null; S.saved = false; S.sides = defaultSides(); S.flipMsg = ""; S.showHelper = false;
   S.maxStage = 0;
-  const builtin = S.motion.custom == null && S.motion.key === "dogs";
-  if (builtin) { S.lesson = BUILTIN[S.lang]; setStage("learn"); return; }
+  const pre = S.motion.custom == null ? (LESSONS[S.motion.key] || (S.motion.key === "dogs" ? BUILTIN : null)) : null;
+  S.lessonKey = "";
+  if (pre && pre[S.lang]) { S.lesson = pre[S.lang]; S.lessonKey = S.motion.key; setStage("learn"); return; }
   S.lesson = null; S.busy = "lesson"; setStage("learn");
   const ctl = S.ctl = new AbortController();
   try {
@@ -818,7 +925,7 @@ function saveRound(){
   rounds.unshift({
     at: Date.now(), motion: theMotion().slice(0, 200), mode: S.mode, lang: S.lang,
     winner: S.ballot.winner.slice(0, 40),
-    players: S.ballot.players.map(p => ({name:p.name, age:S.players[p.who].age, side:p.side, total:p.total})),
+    players: S.ballot.players.map(p => ({name:p.name, age:S.players[p.who].age, side:p.side, total:p.total, grow:p.grow.slice(0, 240)})),
     turns: S.turns.map(t => ({name:nameOf(t.who), side:t.side, kind:t.kind, text:t.text}))
   });
   store(K.rounds, rounds.slice(0, 60));
@@ -854,6 +961,18 @@ function railHTML(){
     return '<li class="' + cls + '"><button data-act="go" data-v="' + STAGES[i] + '"' + (dis ? " disabled" : "") + (i === now ? ' aria-current="step"' : "") + '><span class="n">' + (i + 1) + "</span>" + esc(label) + "</button></li>";
   }).join("");
 }
+function progressHTML(){
+  const t = T();
+  const rows = active().map(i => {
+    const nm = str(S.players[i].name);
+    const totals = roundsOf(nm).map(p => Number(p.total) || 0);
+    if (!totals.length) return "";
+    const last = totals.slice(0, 6).reverse();
+    const bars = last.map(v => '<i style="height:' + Math.max(8, Math.round(v / 25 * 100)) + '%"></i>').join("");
+    return '<div class="prog"><div><b>' + esc(nm) + "</b><span>" + esc(t.roundsN(totals.length)) + " · " + esc(t.best) + " " + Math.max.apply(null, totals) + '/25</span></div><div class="spark" role="img" aria-label="' + esc(last.join(", ")) + '">' + bars + "</div></div>";
+  }).join("");
+  return rows ? '<section class="block"><h2>' + esc(t.progressTitle) + '</h2><div class="progress">' + rows + "</div></section>" : "";
+}
 function recentHTML(){
   const t = T(), rounds = load(K.rounds, []).slice(0, 5);
   const body = !rounds.length ? '<p class="info">' + esc(t.recentEmpty) + "</p>" :
@@ -862,7 +981,7 @@ function recentHTML(){
       const ps = (r.players || []).map(p => esc(p.name) + " " + (Number(p.total) || 0) + "/25").join(" · ");
       return '<li><span class="m">' + esc(r.motion) + '</span><span class="s">' + (d.getMonth() + 1) + "/" + d.getDate() + " · " + ps + (r.winner ? " · " + esc(r.winner) + " " + esc(t.won) : "") + "</span></li>";
     }).join("") + "</ul>";
-  return '<section class="block"><h2>' + esc(t.recentTitle) + "</h2>" + body + "</section>";
+  return progressHTML() + '<section class="block"><h2>' + esc(t.recentTitle) + "</h2>" + body + "</section>";
 }
 function topicHTML(){
   const t = T();
@@ -892,13 +1011,14 @@ function learnHTML(){
   if (!L) return slipHTML(motionText()) + msgHTML() +
     '<div class="row"><button class="ghost" data-act="go" data-v="topic">' + esc(t.back) + '</button><button class="ghost" data-act="skipLearn">' + esc(t.skipLearn) + "</button></div>";
   const helper = L.helper ? '<button class="link" data-act="helper">' + esc(S.showHelper ? t.hideKo : t.showKo) + "</button>" + (S.showHelper ? '<div class="card-head"><p class="helper" lang="ko">' + esc(L.helper) + "</p>" + sayBtn("helper") + "</div>" : "") : "";
-  const vocab = L.vocab.length ? '<section class="block"><h2>' + esc(t.wordsTitle) + '</h2><div class="vocab">' + L.vocab.map(v =>
-    '<div class="word"><b>' + esc(v.word) + "</b><span>" + esc(v.meaning) + "</span>" + (v.alt ? "<em>" + esc(v.alt) + "</em>" : "") + "</div>").join("") + "</div></section>" : "";
-  const side = (k, title) => '<div class="side ' + k + '"><h3><span class="dot ' + k + '"></span>' + esc(title) + "</h3>" + L[k].map(r => '<p class="reason">' + esc(r) + "</p>").join("") + "</div>";
+  const vocab = L.vocab.length ? '<section class="block"><h2>' + esc(t.wordsTitle) + '</h2><div class="vocab">' + L.vocab.map((v, i) =>
+    '<div class="word"><div class="word-head"><b>' + esc(v.word) + "</b>" + sayBtn("vocab:" + i) + "</div><span>" + esc(v.meaning) + "</span>" + (v.alt ? "<em>" + esc(v.alt) + "</em>" : "") + "</div>").join("") + "</div></section>" : "";
+  const side = (k, title) => '<div class="side ' + k + '"><h3><span class="dot ' + k + '"></span>' + esc(title) + sayBtn(k) + "</h3>" + L[k].map(r => '<p class="reason">' + esc(r) + "</p>").join("") + "</div>";
   const bench = (L.agree.length || L.disagree.length) ? '<div class="bench">' + side("agree", t.agreeTitle) + side("disagree", t.disagreeTitle) + "</div>" : "";
   const warm = L.warmup ? '<div class="warm"><div class="card-head"><span class="eyebrow">' + esc(t.warmupTitle) + "</span>" + sayBtn("warmup") + "</div><p>" + esc(L.warmup) + "</p></div>" : "";
+  const how = '<div class="card"><span class="eyebrow">' + esc(t.howTitle) + '</span><ol class="howto">' + t.howSteps.map(x => "<li>" + esc(x) + "</li>").join("") + '</ol><p class="small muted">' + esc(t.howRebut) + "</p></div>";
   const explain = L.explain ? '<div class="card"><div class="card-head"><span class="eyebrow">' + esc(t.explainTitle) + "</span>" + sayBtn("explain") + '</div><p class="explain">' + esc(L.explain) + "</p>" + helper + "</div>" : "";
-  return slipHTML(L.motion, L.changed ? t.changedNote : "") + explain + warm + vocab + bench +
+  return slipHTML(L.motion, L.changed ? t.changedNote : "") + explain + warm + vocab + bench + how +
     '<button class="primary" data-act="toSides">' + esc(t.toSides) + " →</button>";
 }
 function sidesHTML(){
@@ -917,7 +1037,8 @@ function sidesHTML(){
       (S.flipMsg ? '<p class="small" role="status">' + esc(S.flipMsg) + "</p>" : "") + "</section>";
   }
   const think = '<section class="card"><span class="eyebrow">' + esc(t.thinkTitle) + '</span><div class="clock"><span class="time' + (S.think.left <= 0 ? " done" : "") + '" id="think-clock">' + fmt(S.think.left) + '</span><button class="ghost" data-act="think" id="think-btn">' + esc(S.think.on ? t.pause : t.start) + '</button><button class="ghost" data-act="thinkReset">' + esc(t.reset) + '</button></div><p class="small muted">' + esc(t.thinkTip) + "</p></section>";
-  return slipHTML(theMotion()) + top + think + '<button class="primary" data-act="startDebate">' + esc(t.startDebate) + " →</button>";
+  const goals = active().map(i => { const g = lastGoal(nameOf(i)); return g ? '<div class="goal"><b>' + esc(S.mode === "duo" ? t.goalOf(nameOf(i)) : t.goalTitle) + "</b>" + esc(g) + "</div>" : ""; }).join("");
+  return slipHTML(theMotion()) + top + goals + think + '<button class="primary" data-act="startDebate">' + esc(t.startDebate) + " →</button>";
 }
 function bubbleHTML(turn, idx, live){
   const t = T();
@@ -927,12 +1048,18 @@ function bubbleHTML(turn, idx, live){
   return '<div class="bubble b-' + turn.side + '"' + (live ? ' id="pip-live"' : "") + '><div class="meta">' + meta + "</div>" + body + "</div>";
 }
 function field(key, label, ph, rows){
-  const mic = SR ? '<button class="mic" data-act="mic" data-k="' + key + '" aria-pressed="' + (S.listening === key) + '">' + I.mic + "<span>" + esc(S.listening === key ? T().stopTalk : T().talk) + "</span></button>" : "";
+  const mic = micOn() ? '<button class="mic" data-act="mic" data-k="' + key + '" aria-pressed="' + (S.listening === key) + '">' + I.mic + "<span>" + esc(S.listening === key ? T().stopTalk : T().talk) + "</span></button>" : "";
   return '<div class="field"><div class="field-head"><label for="f-' + key + '">' + esc(label) + "</label>" + mic + '</div><textarea id="f-' + key + '" data-draft="' + key + '" rows="' + rows + '" placeholder="' + esc(ph) + '">' + esc(S.draft[key] || "") + '</textarea><p class="interim" id="interim-' + key + '" hidden></p></div>';
+}
+function ideasHTML(side){
+  const ideas = (S.lesson && S.lesson[side]) || [];
+  return ideas.length ? '<div class="field"><span class="flabel">' + esc(T().ideas) + '</span><div class="chips small">' + ideas.map((r, i) => '<button class="chip chip-' + side + '" data-act="idea" data-i="' + i + '">' + esc(r) + "</button>").join("") + "</div></div>" : "";
 }
 function composerHTML(next){
   const t = T(), k = next.kind, side = next.side;
   const target = ageOf(next.who) <= 8 ? 60 : 90;
+  const g = lastGoal(nameOf(next.who));
+  const goal = g ? '<div class="goal"><b>' + esc(t.goalTitle) + "</b>" + esc(g) + "</div>" : "";
   let fields;
   if (k === "opening") {
     const reasons = (S.lesson && S.lesson[side]) || [];
@@ -940,10 +1067,10 @@ function composerHTML(next){
       (reasons.length ? '<div class="field"><span class="flabel">' + esc(t.useReason) + '</span><div class="chips small">' + reasons.map((r, i) => '<button class="chip chip-' + side + '" data-act="reason" data-i="' + i + '">' + esc(r) + "</button>").join("") + "</div></div>" : "") +
       field("example", t.fExample, t.fExamplePh, 2);
   } else {
-    fields = '<div class="chips small">' + t.starters[k].map((s, i) => '<button class="chip" data-act="starter" data-i="' + i + '">' + esc(s.trim()) + "…</button>").join("") + "</div>" + field("free", t.fFree, "", 4);
+    fields = '<div class="chips small">' + t.starters[k].map((s, i) => '<button class="chip" data-act="starter" data-i="' + i + '">' + esc(s.trim()) + "…</button>").join("") + "</div>" + field("free", t.fFree, "", 4) + ideasHTML(side);
   }
   return '<section class="composer ' + side + '" id="composer"><span class="eyebrow">' + esc(t.kinds[k]) + " · " + esc(t[side]) + "</span><h3>" + esc(t.turnOf(nameOf(next.who))) + '</h3><p class="small">' + esc(t.kindHint[k]) + "</p>" +
-    fields + (SR ? "" : '<p class="small muted">' + esc(t.noMic) + "</p>") + '<p class="small msg" id="mic-msg"' + (S.micMsg ? "" : " hidden") + ">" + esc(S.micMsg) + "</p>" +
+    goal + fields + (micOn() ? "" : '<p class="small muted">' + esc(t.noMic) + "</p>") + '<p class="small msg" id="mic-msg"' + (S.micMsg ? "" : " hidden") + ">" + esc(S.micMsg) + "</p>" +
     '<div class="speak"><button class="ghost" data-act="speak" id="speak-btn">' + esc(S.speech.on ? t.stop : t.sayAloud) + '</button><span class="time" id="speech-clock">' + fmt(S.speech.t) + '</span><span class="small muted">' + esc(t.target) + " " + fmt(target) + "</span></div>" +
     msgHTML() + '<button class="primary" data-act="submit">' + esc(t.give) + "</button></section>";
 }
@@ -967,12 +1094,12 @@ function ballotHTML(){
   if (S.busy === "judge") return slipHTML(theMotion()) + loadingHTML(t.judgeBusy);
   if (!B) return slipHTML(theMotion()) + msgHTML() + '<div class="row"><button class="ghost" data-act="go" data-v="debate">' + esc(t.back) + "</button></div>";
   const decision = B.winner ? '<section class="decision"><span class="eyebrow">' + esc(t.decision) + '</span><p class="who">' + esc(t.wins(B.winner)) + "</p>" + (B.why ? "<p>" + esc(B.why) + "</p>" : "") + "</section>" : "";
-  const cards = B.players.map(p =>
+  const cards = B.players.map((p, pi) =>
     '<article class="score ' + p.side + '"><header><div class="row"><b>' + esc(p.name) + '</b><span class="pill ' + p.side + '">' + esc(t[p.side]) + '</span></div><span class="total"><strong>' + p.total + "</strong>/25 " + esc(t.points) + "</span></header>" +
     '<div class="rubric">' + CRIT.map(c => "<div><span>" + esc(t.crit[c]) + '</span><span class="dots" role="img" aria-label="' + p.scores[c] + ' / 5">' + [1, 2, 3, 4, 5].map(n => "<i" + (n <= p.scores[c] ? ' class="on"' : "") + "></i>").join("") + "</span></div>").join("") + "</div>" +
     '<div class="gg">' + (p.glow ? "<div><b>" + esc(t.glow) + "</b>" + esc(p.glow) + "</div>" : "") + (p.grow ? "<div><b>" + esc(t.grow) + "</b>" + esc(p.grow) + "</div>" : "") + "</div>" +
     (p.bestLine ? '<div><span class="eyebrow">' + esc(t.bestLine) + '</span><p class="quote">“' + esc(p.bestLine) + "”</p></div>" : "") +
-    (p.tryThis ? '<div><span class="eyebrow">' + esc(t.tryThis) + "</span><p>" + esc(p.tryThis) + "</p></div>" : "") +
+    (p.tryThis ? '<div><div class="card-head"><span class="eyebrow">' + esc(t.tryThis) + "</span>" + sayBtn("try:" + pi) + "</div><p>" + esc(p.tryThis) + "</p></div>" : "") +
     "</article>").join("");
   const table = B.tableTalk ? '<section class="warm"><div class="card-head"><span class="eyebrow">' + esc(t.tableTalk) + "</span>" + sayBtn("table") + "</div><p>" + esc(B.tableTalk) + '</p><span class="small muted">' + esc(t.tableNote) + "</span></section>" : "";
   return slipHTML(theMotion()) + decision + cards + table +
@@ -984,7 +1111,7 @@ function pmsgHTML(){ return S.pmsg ? '<p class="' + (S.pmsgOk ? "okmsg" : "msg")
 function setupHTML(){
   const t = T();
   const firstRun = !CFG.key;
-  return '<section class="block"><h2>' + esc(t.setupTitle) + "</h2><p>" + esc(t.setupIntro) + '</p><ol class="steps">' + t.setupSteps.map(s => "<li>" + s + "</li>").join("") + "</ol></section>" +
+  return '<section class="block"><h2>' + esc(t.setupTitle) + "</h2><p>" + esc(t.setupIntro) + '</p><ol class="steps">' + t.setupSteps.map(s => "<li>" + s + "</li>").join("") + "</ol>" + (STANDALONE ? "" : '<p class="info">' + esc(IS_IOS ? t.installIos : t.installOther) + "</p>") + "</section>" +
     '<form class="card form" id="setup-form" autocomplete="off">' +
     '<label>' + esc(t.keyLabel) + '<input class="input" id="setup-key" type="password" placeholder="' + esc(t.keyPh) + '" autocomplete="off" spellcheck="false"></label>' +
     (firstRun ? '<label>' + esc(t.pinLabel) + '<input class="input pin" id="setup-pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*"></label>' +
@@ -1071,6 +1198,9 @@ function sayRef(ref){
   if (ref === "warmup") return L.warmup;
   if (ref === "table") return S.ballot && S.ballot.tableTalk;
   if (ref.indexOf("turn:") === 0) { const x = S.turns[+ref.slice(5)]; return x && x.text; }
+  if (ref.indexOf("vocab:") === 0) { const v = (L.vocab || [])[+ref.slice(6)]; return v ? v.word + ". " + v.meaning : ""; }
+  if (ref === "agree" || ref === "disagree") return (L[ref] || []).join(" ");
+  if (ref.indexOf("try:") === 0) { const p = S.ballot && S.ballot.players[+ref.slice(4)]; return p ? p.tryThis : ""; }
   return "";
 }
 async function testConnection(){
@@ -1081,7 +1211,7 @@ async function testConnection(){
   return S.pmsgOk;
 }
 const ACT = {
-  lang: b => { S.lang = b.dataset.v; S.flipMsg = ""; S.micMsg = ""; if (S.err && !S.retry) S.err = ""; stopMic(); savePrefs(); render(); },
+  lang: b => { S.lang = b.dataset.v; S.flipMsg = ""; S.micMsg = ""; if (S.err && !S.retry) S.err = ""; stopMic(true); const pl = S.lessonKey && LESSONS[S.lessonKey]; if (pl && pl[S.lang] && S.lesson) S.lesson = pl[S.lang]; savePrefs(); render(); },
   mode: b => { S.mode = b.dataset.v; S.sides = defaultSides(); S.flipMsg = ""; savePrefs(); render(); },
   age: b => { const i = +b.dataset.p; S.players[i].age = +b.dataset.v; if (i === 0) S.levelTab = +b.dataset.v; savePrefs(); render(); },
   tab: b => { S.levelTab = +b.dataset.v; render(); },
@@ -1105,6 +1235,7 @@ const ACT = {
   thinkReset: () => { clearInterval(S.think.id); S.think.on = false; S.think.left = youngest() === 8 ? 60 : 120; render(); },
   startDebate: () => { S.turns = []; S.ballot = null; S.saved = false; S.draft = {}; S.maxStage = 3; setStage("debate"); runPip(); },
   reason: b => { const next = order()[S.turns.length]; const r = next && S.lesson && S.lesson[next.side][+b.dataset.i]; if (r) insertInto("reason", r, false); },
+  idea: b => { const next = order()[S.turns.length]; const r = next && S.lesson && S.lesson[next.side][+b.dataset.i]; if (r) insertInto("free", r, false); },
   starter: b => { const next = order()[S.turns.length]; const s = next && T().starters[next.kind] && T().starters[next.kind][+b.dataset.i]; if (s) insertInto("free", s, false); },
   mic: b => { const k = b.dataset.k; if (S.listening === k) stopMic(); else startMic(k); },
   say: b => { const text = sayRef(b.dataset.ref); if (text) { stopMic(); speak(text); } },
@@ -1116,7 +1247,8 @@ const ACT = {
   submit: () => {
     const next = order()[S.turns.length];
     if (!next || next.who === "pip") return;
-    stopMic();
+    if (finishMicThen(() => ACT.submit())) return;
+    stopMic(true);
     const text = next.kind === "opening"
       ? ["point", "reason", "example"].map(k => (S.draft[k] || "").trim()).filter(Boolean).join(" ")
       : (S.draft.free || "").trim();
