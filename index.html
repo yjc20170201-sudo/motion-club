@@ -22,7 +22,7 @@
   --paper:#F3F5FA; --card:#FFFFFF; --ink:#16203B; --muted:#5B6584; --line:#D9DFEC;
   --agree:#1E57D6; --agree-ink:#1848B0; --agree-soft:#E3EBFD;
   --oppose:#E89A0C; --oppose-ink:#8A5300; --oppose-soft:#FCEFD3;
-  --warn-bg:#FDECEA; --warn-ink:#A12A1D; --ok-bg:#E3F4EA; --ok-ink:#17643C;
+  --warn-bg:#FDECEA; --warn-ink:#A12A1D; --ok-bg:#E3F4EA; --ok-ink:#17643C; --tile:#DCE5F8;
   --font-display:"Bricolage Grotesque","Jua",system-ui,sans-serif;
   --font-body:"Atkinson Hyperlegible","Gowun Dodum",system-ui,sans-serif;
   --r:14px;
@@ -33,7 +33,7 @@
     --paper:#0E1322; --card:#171F35; --ink:#E9EEFA; --muted:#9BA5C3; --line:#2A3552;
     --agree:#6D9BFF; --agree-ink:#A8C1FF; --agree-soft:#1A2850;
     --oppose:#F4B43C; --oppose-ink:#FFD083; --oppose-soft:#3A2B10;
-    --warn-bg:#3B1A17; --warn-ink:#FFB3A8; --ok-bg:#12321F; --ok-ink:#8FE0B0;
+    --warn-bg:#3B1A17; --warn-ink:#FFB3A8; --ok-bg:#12321F; --ok-ink:#8FE0B0; --tile:#1C2745;
     color-scheme:dark;
   }
 }
@@ -228,6 +228,32 @@ textarea:focus{outline:none;border-color:var(--ink)}
 .spark i{width:10px;border-radius:3px 3px 0 0;background:var(--agree);min-height:3px}
 .word-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
 
+/* Face-to-face practice */
+.center{text-align:center}
+.coach{--shirt:var(--agree);background:var(--tile);border-radius:18px;padding:12px 14px 14px;display:grid;gap:8px;justify-items:center;border:3px solid transparent}
+.coach.talking{border-color:var(--shirt)}
+.coach.listening{border-color:var(--ink)}
+.coach-top{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ai-badge{font-size:12px;font-weight:700;border:1.5px solid var(--ink);border-radius:6px;padding:1px 7px;letter-spacing:.04em}
+.coach-svg{width:min(340px,78%);height:auto;display:block}
+.coach.thinking .coach-svg{opacity:.8}
+.coach-status{font-size:14px;font-weight:700;color:var(--muted);min-height:1.5em;text-align:center}
+.coach-cap{font-family:var(--font-display);font-weight:600;font-size:20px;line-height:1.35;text-align:center;max-width:38ch;text-wrap:balance;overflow-wrap:anywhere}
+.coach-cap.off{font-family:var(--font-body);font-weight:400;font-size:15px;color:var(--muted)}
+.coach-ctl{justify-content:center}
+.coach-ctl .ghost{padding:8px 12px;font-size:15px}
+.mouth-talk{display:none}
+.coach.talking .mouth-rest{display:none}
+.coach.talking .mouth-talk{display:block;transform-box:fill-box;transform-origin:center;animation:chat .26s ease-in-out infinite alternate}
+@keyframes chat{from{transform:scaleY(.3)}to{transform:scaleY(1.1)}}
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.talkrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.bigmic{padding:16px 26px;font-family:var(--font-display);font-weight:600;font-size:19px}
+.bigmic svg{width:24px;height:24px}
+#view details.log{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:12px 16px}
+.log .thread{margin-top:10px}
+
 /* Parent area */
 .form{display:grid;gap:10px}
 .form label{display:grid;gap:4px;font-size:14px;font-weight:700;color:var(--muted)}
@@ -250,6 +276,7 @@ details .tx p b{color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion: reduce){
   .bars i{animation:none;height:14px}
   .mic[aria-pressed="true"]{animation:none}
+  .eyes,.coach.talking .mouth-talk{animation:none}
 }
 </style>
 </head>
@@ -320,7 +347,7 @@ const STR = {
     rail:["Motion","Learn","Sides","Debate","Ballot"],
     parentBtn:"Parent settings",
     modeTitle:"Who's debating?",
-    modeAi:"Practice with Pip", modeAiSub:"One speaker against Pip, a friendly AI robot",
+    modeAi:"Practice with Robin", modeAiSub:"One speaker talks face to face with Robin, a friendly AI coach",
     modeDuo:"Sibling showdown", modeDuoSub:"Two speakers take turns, the AI judges",
     speakerN:n=>"Speaker "+n, namePh:"Name",
     motionTitle:"Choose the motion", motionEyebrow:"This house believes that",
@@ -335,7 +362,7 @@ const STR = {
     warmupTitle:"Warm-up: talk about it first",
     changedNote:"The motion was changed a little to suit young speakers.",
     toSides:"Next: choose sides", skipLearn:"Skip to sides", tryAgain:"Try again", back:"Back",
-    sidesTitleAi:n=>"Which side will "+n+" take?", sidesHintAi:"Pip takes the other side. Pip is an AI computer program, not a real person.",
+    sidesTitleAi:n=>"Which side will "+n+" take?", sidesHintAi:"Robin takes the other side. Robin is an AI computer program, not a real person.",
     sidesTitleDuo:"Who argues which side?", swap:"Swap sides", flip:"Coin flip",
     flipped:n=>"Coin says: "+n+" argues Agree and speaks first.",
     agree:"Agree", disagree:"Disagree",
@@ -348,6 +375,11 @@ const STR = {
     fPoint:"My side", fPointPh:"I think that…", fReason:"Reason", fReasonPh:"because…",
     fExample:"Example", fExamplePh:"For example…", fFree:"Your speech",
     useReason:"Tap a reason card to use it", ideas:"Need an idea? Tap one",
+    stThinking:"Thinking…", stTalking:"Speaking…", stListening:"Listening to you…", stYourTurn:"Your turn. Tap the microphone and speak.",
+    again:"Say it again", slower:"Slower", ccOn:"Captions on", ccOff:"Captions off", capOff:"Captions are off. Listen carefully!",
+    accent:"Accent", youSaid:"What you said", youSaidPh:"Your words appear here. You can also type.", startOver:"Start over", logTitle:"Conversation so far",
+    optFace:"Face-to-face screen when practicing with Robin", optAccent:"Robin's English accent", accUS:"American", accUK:"British", accAU:"Australian",
+    coachHello:(n,m)=>"Hi"+(n?" "+n:"")+"! I'm Robin. Today's motion is: "+m+" You go first. I'm listening!",
     goalTitle:"Your goal today", goalOf:n=>n+"'s goal today",
     howTitle:"How to make a strong speech",
     howSteps:["Say your side: “I agree that…” or “I disagree that…”","Give a reason: “because…”","Give an example: “For example…”"],
@@ -355,12 +387,12 @@ const STR = {
     progressTitle:"Progress", roundsN:n=>n+(n===1?" round":" rounds"), best:"best",
     installIos:"On an iPad, do this first: in Safari tap the Share button and choose “Add to Home Screen”. Then open Motion Club from the new icon and finish setup there, so the key stays saved.",
     installOther:"Tip: in the browser menu choose “Add to Home screen” (or “Install app”), then open Motion Club from the new icon and finish setup there.",
-    starters:{rebuttal:["You said ","but I think ","That's not always true, because "], closing:["In conclusion, ","The most important reason is ","That's why "]},
+    starters:{opening:["I think that ","because ","For example, "], rebuttal:["You said ","but I think ","That's not always true, because "], closing:["In conclusion, ","The most important reason is ","That's why "]},
     talk:"Talk", stopTalk:"Stop", listening:"Listening… speak now", micDenied:"The microphone is turned off for this app. Ask a parent to allow it, or tap the microphone on the keyboard instead.", micTrouble:"The Talk button isn't working on this device. Tap the microphone on the keyboard and speak instead.",
     noMic:"Tip: tap the microphone on your keyboard to talk instead of typing.",
     sayAloud:"Practice out loud", stop:"Stop", target:"target time", readAloud:"Read aloud",
     give:"Give my speech", tooShort:"Say or write at least one full sentence.",
-    pip:"Pip", pipTag:"AI", pipThinking:"Pip is thinking…", pipAsk:"Ask Pip to speak",
+    pip:"Robin", pipTag:"AI", pipThinking:"Robin is thinking…", pipAsk:"Ask Robin to speak",
     allDone:"All six speeches are done.", judge:"Ask the judge",
     judgeBusy:"The judge is reading every speech…", judgeStopped:"Judging stopped. Tap Try again when you're ready.",
     decision:"Decision", wins:n=>n+" wins this round", points:"points",
@@ -382,7 +414,7 @@ const STR = {
     setupTitle:"Parent setup",
     setupIntro:"Motion Club uses your own Claude API key. The key is saved only on this tablet and is never put on the website.",
     setupSteps:[
-      "On a computer or phone, go to <span class=\"mono\">console.anthropic.com</span>, sign in, and add a small amount of credit.",
+      "On a computer or phone, go to <span class=\"mono\">platform.claude.com</span>, sign in, and add a small amount of credit.",
       "Under Limits, set a monthly spend limit you are comfortable with.",
       "Under API keys, create a key named \"Motion Club\" and copy it.",
       "Paste the key below and choose a 4-digit parent PIN."
@@ -394,11 +426,11 @@ const STR = {
     gateTitle:"Parent settings", gateHint:"Enter the parent PIN.", gateWrong:"That PIN isn't right.", open:"Open",
     parentTitle:"Parent settings", lock:"Lock and go back",
     keySection:"AI connection", keySaved:k=>"Key saved: "+k, changeKey:"Replace key", test:"Test connection",
-    modelSection:"Models", fastModel:"Lesson and Pip model", smartModel:"Smart model", judgeSmart:"Use the smart model for the judge (better feedback, costs more)",
-    optSection:"Options", optRead:"Read Pip's speeches aloud", optCustom:"Let children write their own motions",
+    modelSection:"Models", fastModel:"Lesson and Robin model", smartModel:"Smart model", judgeSmart:"Use the smart model for the judge (better feedback, costs more)",
+    optSection:"Options", optRead:"Read Robin's speeches aloud", optCustom:"Let children write their own motions",
     pinSection:"Change PIN", newPin:"New PIN", savePin:"Save PIN", pinSaved:"PIN saved.",
     usageSection:"This month's AI use", usageLine:(c,i,o)=>c+" requests · "+i.toLocaleString()+" input tokens · "+o.toLocaleString()+" output tokens",
-    usageNote:"Check the exact cost at console.anthropic.com under Usage.",
+    usageNote:"Check the exact cost at platform.claude.com under Usage.",
     historySection:"Round history", historyEmpty:"No finished rounds yet.", clearHistory:"Delete all history", confirmClear:"Tap again to delete everything", cleared:"History deleted.",
     safetySection:"Safety", safetyText:"Every AI request includes child-safety rules: age-appropriate content, no personal questions, and a reminder to talk to a parent if a child writes something worrying. Children can only debate here; there is no open chat. Read the round history below to see exactly what was said.",
     save:"Save", saved:"Saved."
@@ -408,7 +440,7 @@ const STR = {
     rail:["논제","배우기","편 정하기","토론","판정"],
     parentBtn:"부모님 설정",
     modeTitle:"누가 토론하나요?",
-    modeAi:"핍이랑 연습", modeAiSub:"한 명이 친절한 AI 로봇 핍과 토론해요",
+    modeAi:"로빈이랑 연습", modeAiSub:"한 명이 친절한 AI 코치 로빈과 얼굴 보고 토론해요",
     modeDuo:"형제자매 대결", modeDuoSub:"두 명이 번갈아 말하고 AI가 판정해요",
     speakerN:n=>"토론자 "+n, namePh:"이름",
     motionTitle:"논제 고르기", motionEyebrow:"오늘의 논제",
@@ -423,7 +455,7 @@ const STR = {
     warmupTitle:"워밍업: 먼저 이야기해 봐요",
     changedNote:"어린이에게 맞게 논제를 살짝 바꿨어요.",
     toSides:"다음: 편 정하기", skipLearn:"편 정하기로 건너뛰기", tryAgain:"다시 시도", back:"뒤로",
-    sidesTitleAi:n=>n+", 어느 편을 할까요?", sidesHintAi:"핍이 반대편을 맡아요. 핍은 진짜 사람이 아니라 AI 컴퓨터 프로그램이에요.",
+    sidesTitleAi:n=>n+", 어느 편을 할까요?", sidesHintAi:"로빈이 반대편을 맡아요. 로빈은 진짜 사람이 아니라 AI 컴퓨터 프로그램이에요.",
     sidesTitleDuo:"누가 어느 편을 할까요?", swap:"편 바꾸기", flip:"동전 던지기",
     flipped:n=>"동전 결과: 찬성 먼저, "+n,
     agree:"찬성", disagree:"반대",
@@ -436,6 +468,11 @@ const STR = {
     fPoint:"내 주장", fPointPh:"제 생각은…", fReason:"이유", fReasonPh:"왜냐하면…",
     fExample:"예시", fExamplePh:"예를 들어…", fFree:"내 발언",
     useReason:"이유 카드를 누르면 바로 들어가요", ideas:"생각이 안 나면 눌러 보세요",
+    stThinking:"생각 중…", stTalking:"말하는 중…", stListening:"듣고 있어요…", stYourTurn:"내 차례예요. 마이크를 누르고 말해요.",
+    again:"다시 말해 줘", slower:"천천히", ccOn:"자막 켜짐", ccOff:"자막 꺼짐", capOff:"자막이 꺼져 있어요. 잘 들어 보세요!",
+    accent:"억양", youSaid:"내가 한 말", youSaidPh:"말한 내용이 여기에 나와요. 직접 써도 돼요.", startOver:"처음부터 다시", logTitle:"지금까지 나눈 말",
+    optFace:"로빈이랑 연습할 때 얼굴 보고 말하는 화면 쓰기", optAccent:"로빈의 영어 억양", accUS:"미국식", accUK:"영국식", accAU:"호주식",
+    coachHello:(n,m)=>(n?n+", ":"")+"안녕하세요! 저는 로빈이에요. 오늘의 논제는 “"+m+"” 먼저 시작해 볼까요? 잘 듣고 있을게요!",
     goalTitle:"오늘의 목표", goalOf:n=>n+"의 오늘 목표",
     howTitle:"발언을 잘하는 방법",
     howSteps:["내 편 말하기: “저는 …에 찬성합니다.” 또는 “저는 …에 반대합니다.”","이유 말하기: “왜냐하면 …”","예시 들기: “예를 들어 …”"],
@@ -443,12 +480,12 @@ const STR = {
     progressTitle:"실력 기록", roundsN:n=>n+"번 토론", best:"최고",
     installIos:"아이패드에서는 이것부터 하세요. 사파리에서 공유 버튼을 누르고 ‘홈 화면에 추가’를 고르세요. 그다음 새로 생긴 아이콘으로 Motion Club을 열고 거기서 설정을 마쳐야 키가 계속 저장돼요.",
     installOther:"팁: 브라우저 메뉴에서 ‘홈 화면에 추가’(또는 ‘앱 설치’)를 한 뒤, 새 아이콘으로 Motion Club을 열어서 설정을 마치세요.",
-    starters:{rebuttal:["상대는 ","라고 했지만, ","그건 항상 맞지는 않아요. 왜냐하면 "], closing:["결론적으로, ","가장 중요한 이유는 ","그래서 "]},
+    starters:{opening:["제 생각은 ","왜냐하면 ","예를 들어 "], rebuttal:["상대는 ","라고 했지만, ","그건 항상 맞지는 않아요. 왜냐하면 "], closing:["결론적으로, ","가장 중요한 이유는 ","그래서 "]},
     talk:"말하기", stopTalk:"멈춤", listening:"듣고 있어요… 지금 말해요", micDenied:"이 앱의 마이크가 꺼져 있어요. 부모님께 허용해 달라고 하거나, 키보드의 마이크 버튼을 눌러 말해 보세요.", micTrouble:"이 기기에서는 말하기 버튼이 잘 안 돼요. 키보드의 마이크 버튼을 누르고 말해 보세요.",
     noMic:"팁: 키보드의 마이크 버튼을 누르면 말로 입력할 수 있어요.",
     sayAloud:"소리 내어 연습", stop:"멈춤", target:"목표 시간", readAloud:"읽어 주기",
     give:"발언하기", tooShort:"한 문장 이상 말하거나 써 주세요.",
-    pip:"핍", pipTag:"AI", pipThinking:"핍이 생각 중…", pipAsk:"핍에게 발언 요청",
+    pip:"로빈", pipTag:"AI", pipThinking:"로빈이 생각 중…", pipAsk:"로빈에게 발언 요청",
     allDone:"여섯 번의 발언이 모두 끝났어요.", judge:"판정 받기",
     judgeBusy:"심판이 모든 발언을 읽는 중…", judgeStopped:"판정을 멈췄어요. 준비되면 다시 시도를 눌러 주세요.",
     decision:"판정", wins:n=>"이번 라운드 승자: "+n, points:"점",
@@ -469,7 +506,7 @@ const STR = {
     setupTitle:"부모님 설정",
     setupIntro:"Motion Club은 부모님의 Claude API 키로 작동해요. 키는 이 패드에만 저장되고 웹사이트에는 올라가지 않아요.",
     setupSteps:[
-      "컴퓨터나 폰에서 <span class=\"mono\">console.anthropic.com</span>에 로그인하고 크레딧을 조금 충전하세요.",
+      "컴퓨터나 폰에서 <span class=\"mono\">platform.claude.com</span>에 로그인하고 크레딧을 조금 충전하세요.",
       "Limits 메뉴에서 월 사용 한도를 원하는 금액으로 정하세요.",
       "API keys 메뉴에서 \"Motion Club\"이라는 이름으로 키를 만들고 복사하세요.",
       "아래에 키를 붙여넣고 부모님용 PIN 4자리를 정하세요."
@@ -481,11 +518,11 @@ const STR = {
     gateTitle:"부모님 설정", gateHint:"부모님 PIN을 입력하세요.", gateWrong:"PIN이 맞지 않아요.", open:"열기",
     parentTitle:"부모님 설정", lock:"잠그고 돌아가기",
     keySection:"AI 연결", keySaved:k=>"저장된 키: "+k, changeKey:"키 바꾸기", test:"연결 확인",
-    modelSection:"모델", fastModel:"수업·핍 모델", smartModel:"똑똑한 모델", judgeSmart:"심판에 똑똑한 모델 쓰기 (피드백이 더 좋고 비용이 조금 더 들어요)",
-    optSection:"옵션", optRead:"핍의 발언을 소리로 읽어 주기", optCustom:"아이가 직접 논제를 쓸 수 있게 하기",
+    modelSection:"모델", fastModel:"수업·로빈 모델", smartModel:"똑똑한 모델", judgeSmart:"심판에 똑똑한 모델 쓰기 (피드백이 더 좋고 비용이 조금 더 들어요)",
+    optSection:"옵션", optRead:"로빈의 발언을 소리로 읽어 주기", optCustom:"아이가 직접 논제를 쓸 수 있게 하기",
     pinSection:"PIN 바꾸기", newPin:"새 PIN", savePin:"PIN 저장", pinSaved:"PIN을 저장했어요.",
     usageSection:"이번 달 AI 사용량", usageLine:(c,i,o)=>"요청 "+c+"회 · 입력 토큰 "+i.toLocaleString()+" · 출력 토큰 "+o.toLocaleString(),
-    usageNote:"정확한 비용은 console.anthropic.com의 Usage 메뉴에서 확인하세요.",
+    usageNote:"정확한 비용은 platform.claude.com의 Usage 메뉴에서 확인하세요.",
     historySection:"토론 기록", historyEmpty:"아직 끝난 토론이 없어요.", clearHistory:"기록 전체 삭제", confirmClear:"한 번 더 누르면 전부 삭제돼요", cleared:"기록을 삭제했어요.",
     safetySection:"안전", safetyText:"모든 AI 요청에 어린이 안전 규칙이 들어가요. 나이에 맞는 내용만 쓰고, 개인정보를 묻지 않고, 아이가 걱정되는 말을 하면 부모님께 이야기하라고 안내해요. 앱에서는 토론만 할 수 있고 자유 채팅은 없어요. 아래 토론 기록에서 오간 말을 그대로 볼 수 있어요.",
     save:"저장", saved:"저장했어요."
@@ -499,7 +536,7 @@ const STAGES = ["topic","learn","sides","debate","ballot"];
 const K = {cfg:"motionclub.cfg", prefs:"motionclub.prefs", rounds:"motionclub.rounds", usage:"motionclub.usage"};
 function load(k, d){ try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
 function store(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
-const CFG = Object.assign({key:"", pin:"", fastModel:"claude-haiku-5-5", smartModel:"claude-sonnet-5-5", judgeSmart:false, readAloud:true, allowCustom:true}, load(K.cfg, {}));
+const CFG = Object.assign({key:"", pin:"", fastModel:"claude-haiku-5-5", smartModel:"claude-sonnet-5-5", judgeSmart:false, readAloud:true, allowCustom:true, face:true, captions:true, accent:"en-US"}, load(K.cfg, {}));
 const saveCfg = () => store(K.cfg, CFG);
 const monthKey = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0"); };
 
@@ -516,7 +553,7 @@ const S = {
   ballot:null, saved:false,
   busy:"", err:"", retry:"", ctl:null,
   think:{left:0,on:false,id:0}, speech:{t:0,on:false,id:0},
-  listening:"", micMsg:"", micOff:false,
+  listening:"", micMsg:"", micOff:false, talking:false, coachLine:"",
   pmsg:"", pmsgOk:false, confirmClear:false, editKey:false
 };
 (function(){
@@ -552,6 +589,8 @@ function order(){
   return out;
 }
 const defaultSides = () => S.mode === "ai" ? {agree:0, disagree:"pip"} : {agree:0, disagree:1};
+// Face-to-face screen: only when one child practises with the AI coach.
+const faceOn = () => !!CFG.face && S.mode === "ai";
 
 /* ===== Claude API ===== */
 function safetySystem(){
@@ -674,16 +713,16 @@ function pipPrompt(next){
   const len = age <= 8 ? "2-3 short sentences, under 45 words, very simple words." : "3-5 short sentences, under 80 words.";
   const spoke = S.turns.some(t => t.who !== "pip");
   const kindRule = {
-    opening: (spoke ? "First respond in one sentence to something the child said. Then " : "") + "state Pip's side clearly and give one reason with a simple everyday example.",
-    rebuttal: "Repeat a few words the child said, explain kindly why Pip disagrees, then end with one simple question the child can answer.",
-    closing: "Sum up Pip's best reason and say one specific nice thing about the child's argument."
+    opening: (spoke ? "First respond in one sentence to something the child said. Then " : "") + "state Robin's side clearly and give one reason with a simple everyday example.",
+    rebuttal: "Repeat a few words the child said, explain kindly why Robin disagrees, then end with one simple question the child can answer.",
+    closing: "Sum up Robin's best reason and say one specific nice thing about the child's argument."
   }[next.kind];
   return [
-    "In this debate you play Pip, a friendly robot debate partner for a " + age + "-year-old child at an international school. Write in " + langName() + ".",
+    "In this debate you play Robin, a warm, encouraging debate coach character who talks with a " + age + "-year-old child at an international school on a video-call style screen. Robin is an AI character, not a real person, and never claims to be human or to have a human life. Write in " + langName() + ", in natural spoken language.",
     'Motion: "' + theMotion() + '"',
-    "Pip argues to " + next.side.toUpperCase() + " with the motion. " + nameOf(kid) + " argues to " + otherSide.toUpperCase() + ".",
+    "Robin argues to " + next.side.toUpperCase() + " with the motion. " + nameOf(kid) + " argues to " + otherSide.toUpperCase() + ".",
     "Debate so far:", transcript(), "",
-    "Now write Pip's " + next.kind + " speech.",
+    "Now write Robin's " + next.kind + " speech.",
     "Rules:", "- " + len, "- " + kindRule,
     "- Be kind and playful, never mean or sarcastic. Argue at the child's level so they can answer back.",
     "- Plain spoken text only: no markdown, no emoji, no headings, no speaker label. It will be read aloud."
@@ -712,11 +751,16 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const STANDALONE = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
 const micOn = () => !!SR && !S.micOff;
-let rec = null, micTimer = 0, micFails = 0, micWorked = false, afterMic = null, afterMicTimer = 0;
+let rec = null, micTimer = 0, micFails = 0, micWorked = false, afterMic = null, afterMicTimer = 0, micKeep = false, micSilent = 0;
 function micNote(text){
   S.micMsg = text;
   const m = $("#mic-msg");
   if (m) { m.textContent = text; m.hidden = !text; }
+}
+function micIdle(){
+  const k = S.listening; S.listening = "";
+  if (micKeep && S.speech.on) { clearInterval(S.speech.id); S.speech.on = false; }
+  if (k) refreshMic(k);
 }
 // discard=true drops anything still being recognised; otherwise the last words are kept.
 function stopMic(discard){
@@ -725,9 +769,9 @@ function stopMic(discard){
     const r = rec; rec = null;
     try { r.onend = null; r.onerror = null; if (discard) { r.onresult = null; r.abort(); } else r.stop(); } catch (e) {}
   }
-  if (S.listening) { const k = S.listening; S.listening = ""; refreshMic(k); }
+  if (S.listening) micIdle();
 }
-// Some devices (iPad home-screen apps on some versions) expose the Talk feature but never return words.
+// Some devices expose the Talk feature but never return words.
 // After it fails, switch to the keyboard-microphone tip instead of leaving a dead button.
 function micFail(text, hard){
   stopMic(true);
@@ -751,16 +795,25 @@ function refreshMic(key){
   if (b) { b.setAttribute("aria-pressed", String(S.listening === key)); const s = b.querySelector("span"); if (s) s.textContent = S.listening === key ? T().stopTalk : T().talk; }
   const i = $("#interim-" + key);
   if (i) { i.hidden = S.listening !== key; if (S.listening !== key) i.textContent = ""; else i.textContent = T().listening; }
+  const c = $("#coach");
+  if (c) { c.classList.toggle("listening", !!S.listening); coachStatus(); }
 }
-function startMic(key){
+// keep=true (face-to-face screen): keep listening across short pauses until the child taps Stop
+// or stays silent for two rounds, so a whole speech can be said in one go.
+function startMic(key, keep){
   stopMic(true); stopSpeaking();
   if (!micOn()) return;
-  let r;
+  micKeep = !!keep; micSilent = 0;
+  micNote("");
+  listen(key);
+}
+function listen(key){
+  let r, heard = false;
   try { r = new SR(); } catch (e) { micFail(T().micTrouble, true); return; }
   r.lang = S.lang === "ko" ? "ko-KR" : "en-US";
   r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
   r.onresult = e => {
-    micWorked = true; micFails = 0; clearTimeout(micTimer);
+    heard = true; micWorked = true; micFails = 0; clearTimeout(micTimer);
     let interim = "";
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const res = e.results[i];
@@ -779,27 +832,43 @@ function startMic(key){
   r.onend = () => {
     if (rec !== r) return;
     clearTimeout(micTimer); rec = null;
-    const k = S.listening; S.listening = ""; refreshMic(k);
-    if (afterMic) { clearTimeout(afterMicTimer); const f = afterMic; afterMic = null; f(); }
+    if (afterMic) { micIdle(); clearTimeout(afterMicTimer); const f = afterMic; afterMic = null; f(); return; }
+    if (micKeep && micWorked && S.listening === key) {
+      micSilent = heard ? 0 : micSilent + 1;
+      if (micSilent < 2) { setTimeout(() => { if (S.listening === key && !rec) listen(key); }, 250); return; }
+    }
+    micIdle();
   };
-  rec = r; S.listening = key; micNote("");
-  try { r.start(); } catch (e) { rec = null; S.listening = ""; refreshMic(key); micFail(T().micTrouble); return; }
+  rec = r; S.listening = key;
+  try { r.start(); } catch (e) { rec = null; micIdle(); micFail(T().micTrouble); return; }
+  if (micKeep && !S.speech.on) { S.speech.on = true; S.speech.id = setInterval(tickSpeech, 1000); }
   micTimer = setTimeout(() => { if (rec === r) micFail(T().micTrouble); }, 12000);
   refreshMic(key);
 }
 const canSpeak = "speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function";
 // iPad and iPhone only let a page speak after a tap has started speech once.
-// The first tap anywhere starts a silent utterance, so Pip's later speeches can be read out automatically.
-let voiceUnlocked = false;
+// The first tap anywhere starts a silent utterance, so the coach's later speeches can be read out automatically.
+let voiceUnlocked = false, talkId = 0, talkTimer = 0;
 function unlockVoice(e){
   if (voiceUnlocked || !canSpeak) return;
   voiceUnlocked = true;
-  if (e && e.target && e.target.closest && e.target.closest('[data-act="say"]')) return;
+  if (e && e.target && e.target.closest && e.target.closest('[data-act="say"],[data-act="again"],[data-act="slow"],[data-act="accent"],[data-act="startDebate"]')) return;
   try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch (err) {}
 }
 document.addEventListener("click", unlockVoice, true);
 document.addEventListener("keydown", unlockVoice, true);
-function stopSpeaking(){ if (canSpeak) { try { speechSynthesis.cancel(); } catch (e) {} } }
+// The coach's mouth moves while S.talking is true.
+function setTalking(on){
+  S.talking = !!on;
+  if (!on) clearTimeout(talkTimer);
+  const c = $("#coach");
+  if (c) { c.classList.toggle("talking", S.talking); coachStatus(); }
+}
+function stopSpeaking(){
+  talkId += 1;
+  if (canSpeak) { try { speechSynthesis.cancel(); } catch (e) {} }
+  setTalking(false);
+}
 function pickVoice(lang){
   try {
     const norm = v => (v.lang || "").replace("_", "-");
@@ -807,17 +876,27 @@ function pickVoice(lang){
     return vs.find(v => norm(v) === lang) || vs[0] || null;
   } catch (e) { return null; }
 }
-function speak(text){
+// opts.coach animates the coach while speaking; opts.rate slows the voice down.
+function speak(text, opts){
   if (!canSpeak || !text) return;
+  opts = opts || {};
+  talkId += 1;
+  const id = talkId;
+  setTalking(false);
   try {
     if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
-    const lang = /[\uac00-\ud7a3]/.test(text) ? "ko-KR" : "en-US";
+    const lang = /[\uac00-\ud7a3]/.test(text) ? "ko-KR" : (CFG.accent || "en-US");
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang; u.rate = 0.95;
+    u.lang = lang; u.rate = opts.rate || 0.95;
     const v = pickVoice(lang);
     if (v) u.voice = v;
+    if (opts.coach) u.onend = u.onerror = () => { if (id === talkId) setTalking(false); };
     speechSynthesis.speak(u);
-  } catch (e) {}
+    if (opts.coach) {
+      setTalking(true);
+      talkTimer = setTimeout(() => { if (id === talkId) setTalking(false); }, Math.min(90000, 4000 + text.length * 150));
+    }
+  } catch (e) { setTalking(false); }
 }
 if (canSpeak) { try { speechSynthesis.getVoices(); } catch (e) {} }
 
@@ -835,7 +914,7 @@ function setStage(name){
   window.scrollTo({top:0, behavior: reduced() ? "auto" : "smooth"});
 }
 function scrollEnd(){
-  const el = $("#composer") || $("#pip-live") || $("#debate-end");
+  const el = (faceOn() && $("#coach")) || $("#composer") || $("#pip-live") || $("#debate-end");
   if (el) el.scrollIntoView({block:"start", behavior: reduced() ? "auto" : "smooth"});
 }
 async function buildLesson(){
@@ -887,7 +966,7 @@ async function runPip(){
   try {
     const text = await callClaude(pipPrompt(next), {signal:ctl.signal, maxTokens:400});
     S.turns.push({who:"pip", side:next.side, kind:next.kind, text});
-    if (CFG.readAloud) speak(text);
+    if (CFG.readAloud) speak(text, {coach:true});
   } catch (e) {
     if (!(e && e.code === "cancelled")) { S.err = errCopy(e); S.retry = "pip"; }
   }
@@ -1074,9 +1153,80 @@ function composerHTML(next){
     '<div class="speak"><button class="ghost" data-act="speak" id="speak-btn">' + esc(S.speech.on ? t.stop : t.sayAloud) + '</button><span class="time" id="speech-clock">' + fmt(S.speech.t) + '</span><span class="small muted">' + esc(t.target) + " " + fmt(target) + "</span></div>" +
     msgHTML() + '<button class="primary" data-act="submit">' + esc(t.give) + "</button></section>";
 }
+/* ----- Face-to-face practice with the AI coach ----- */
+function coachText(){
+  for (let i = S.turns.length - 1; i >= 0; i--) if (S.turns[i].who === "pip") return S.turns[i].text;
+  return S.coachLine || "";
+}
+function statusText(){
+  const t = T(), next = order()[S.turns.length];
+  if (S.busy === "pip") return t.stThinking;
+  if (S.talking) return t.stTalking;
+  if (S.listening) return t.stListening;
+  return next && next.who !== "pip" ? t.stYourTurn : "";
+}
+function coachStatus(){ const el = $("#coach-status"); if (el) el.textContent = statusText(); }
+// An original illustrated character: clearly a drawing, with an AI badge beside it.
+function coachSVG(){
+  return '<svg class="coach-svg" viewBox="0 0 240 200" aria-hidden="true">' +
+    '<path d="M36 200c0-36 34-56 84-56s84 20 84 56z" fill="var(--shirt)"/>' +
+    '<rect x="104" y="120" width="32" height="34" rx="12" fill="#E7B48F"/>' +
+    '<path d="M100 148l20 20 20-20" fill="none" stroke="#F3F5FA" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M70 92c0-38 22-62 50-62s50 24 50 62c0 9-2 17-5 23H75c-3-6-5-14-5-23z" fill="#5A3A22"/>' +
+    '<ellipse cx="120" cy="90" rx="41" ry="45" fill="#F2C9A5"/>' +
+    '<path d="M79 80c5-26 24-40 43-40 21 0 37 13 40 37-15-2-30-10-40-22-9 13-25 23-43 25z" fill="#5A3A22"/>' +
+    '<path d="M97 77q8-5 16 0M127 77q8-5 16 0" stroke="#5A3A22" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    '<g class="eyes"><ellipse cx="105" cy="90" rx="5" ry="6" fill="#16203B"/><ellipse cx="135" cy="90" rx="5" ry="6" fill="#16203B"/></g>' +
+    '<circle cx="93" cy="106" r="7" fill="#F0A58A" opacity=".55"/><circle cx="147" cy="106" r="7" fill="#F0A58A" opacity=".55"/>' +
+    '<path class="mouth-rest" d="M107 111q13 11 26 0" stroke="#8A3B2E" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+    '<ellipse class="mouth-talk" cx="120" cy="114" rx="10" ry="7" fill="#8A3B2E"/>' +
+    '<path d="M76 92c0-33 19-52 44-52s44 19 44 52" fill="none" stroke="#1B2440" stroke-width="5" stroke-linecap="round"/>' +
+    '<rect x="67" y="84" width="14" height="27" rx="6" fill="#1B2440"/><rect x="159" y="84" width="14" height="27" rx="6" fill="#1B2440"/>' +
+    '<path d="M74 111c0 15 13 22 28 22" fill="none" stroke="#1B2440" stroke-width="4" stroke-linecap="round"/><circle cx="104" cy="133" r="5" fill="#1B2440"/>' +
+    "</svg>";
+}
+function facePanelHTML(next){
+  const t = T(), k = next.kind, side = next.side;
+  const target = ageOf(next.who) <= 8 ? 60 : 90;
+  const g = lastGoal(nameOf(next.who));
+  const goal = g ? '<div class="goal"><b>' + esc(t.goalTitle) + "</b>" + esc(g) + "</div>" : "";
+  const on = S.listening === "free";
+  const mic = micOn() ? '<button class="mic bigmic" data-act="mic" data-k="free" data-keep="1" aria-pressed="' + on + '">' + I.mic + "<span>" + esc(on ? t.stopTalk : t.talk) + "</span></button>" : "";
+  const starters = (t.starters[k] || []).map((x, i) => '<button class="chip" data-act="starter" data-i="' + i + '">' + esc(x.trim()) + "…</button>").join("");
+  return '<section class="composer ' + side + '" id="composer"><span class="eyebrow">' + esc(t.kinds[k]) + " · " + esc(t[side]) + "</span><h3>" + esc(t.turnOf(nameOf(next.who))) + '</h3><p class="small">' + esc(t.kindHint[k]) + "</p>" + goal +
+    '<div class="talkrow">' + mic + '<div class="speak"><span class="time" id="speech-clock">' + fmt(S.speech.t) + '</span><span class="small muted">' + esc(t.target) + " " + fmt(target) + "</span></div></div>" +
+    '<p class="interim" id="interim-free"' + (on ? "" : " hidden") + ">" + (on ? esc(t.listening) : "") + "</p>" +
+    (micOn() ? "" : '<p class="small muted">' + esc(t.noMic) + "</p>") + '<p class="small msg" id="mic-msg"' + (S.micMsg ? "" : " hidden") + ">" + esc(S.micMsg) + "</p>" +
+    '<div class="field"><label class="flabel" for="f-free">' + esc(t.youSaid) + '</label><textarea id="f-free" data-draft="free" rows="3" placeholder="' + esc(t.youSaidPh) + '">' + esc(S.draft.free || "") + "</textarea></div>" +
+    (starters ? '<div class="chips small">' + starters + "</div>" : "") + ideasHTML(side) + msgHTML() +
+    '<div class="row"><button class="ghost" data-act="clearSpeech">' + esc(t.startOver) + "</button></div>" +
+    '<button class="primary" data-act="submit">' + esc(t.give) + "</button></section>";
+}
+function faceHTML(t, ord, next){
+  const st = S.busy === "pip" ? "thinking" : S.talking ? "talking" : S.listening ? "listening" : "";
+  const cap = coachText();
+  const side = sideOf("pip");
+  const ctl = (cap && canSpeak ? '<button class="ghost" data-act="again">' + esc(t.again) + '</button><button class="ghost" data-act="slow">' + esc(t.slower) + "</button>" : "") +
+    '<button class="ghost" data-act="cc" aria-pressed="' + !!CFG.captions + '">' + esc(CFG.captions ? t.ccOn : t.ccOff) + "</button>" +
+    (S.lang === "en" && canSpeak ? '<div class="seg" role="group" aria-label="' + esc(t.accent) + '">' + [["en-US", "US"], ["en-GB", "UK"]].map(a => '<button data-act="accent" data-v="' + a[0] + '" aria-pressed="' + (CFG.accent === a[0]) + '">' + a[1] + "</button>").join("") + "</div>" : "");
+  const tile = '<section class="coach ' + st + '" id="coach" style="--shirt:var(--' + (side === "agree" ? "agree" : "oppose") + ')">' +
+    '<div class="coach-top"><span class="pill ' + side + '">' + esc(t.pip) + " · " + esc(t[side]) + '</span><span class="ai-badge">' + esc(t.pipTag) + "</span></div>" + coachSVG() +
+    '<p class="coach-status" id="coach-status" role="status">' + esc(statusText()) + "</p>" +
+    (cap ? '<p class="coach-cap' + (CFG.captions ? "" : " off") + '">' + esc(CFG.captions ? cap : t.capOff) + "</p>" : "") +
+    '<div class="row coach-ctl">' + ctl + "</div></section>";
+  let tail;
+  if (S.busy === "pip") tail = '<div class="row"><button class="ghost" data-act="cancel">' + esc(t.cancel) + "</button></div>";
+  else if (!next) tail = '<div class="card" id="debate-end"><p>' + esc(t.allDone) + "</p>" + msgHTML() + '<button class="primary" data-act="judge">' + esc(t.judge) + " →</button></div>";
+  else if (next.who === "pip") tail = msgHTML() + '<button class="ghost" data-act="pip">' + esc(t.pipAsk) + "</button>";
+  else tail = facePanelHTML(next);
+  const n = Math.min(S.turns.length + 1, ord.length);
+  const log = S.turns.length ? '<details class="log"><summary>' + esc(t.logTitle) + '</summary><div class="thread">' + S.turns.map((x, i) => bubbleHTML(x, i, false)).join("") + "</div></details>" : "";
+  return slipHTML(theMotion()) + '<p class="small muted center">' + esc(t.speechOf(n, ord.length)) + "</p>" + tile + tail + log;
+}
 function debateHTML(){
   const t = T(), ord = order();
   const next = ord[S.turns.length];
+  if (faceOn()) return faceHTML(t, ord, next);
   const bubbles = S.turns.map((x, i) => bubbleHTML(x, i, false)).join("") + (S.busy === "pip" && next ? bubbleHTML(next, -1, true) : "");
   let tail;
   if (S.busy === "pip") tail = '<div class="row"><button class="ghost" data-act="cancel">' + esc(t.cancel) + "</button></div>";
@@ -1145,6 +1295,8 @@ function parentHTML(){
     '<label class="toggle"><span>' + esc(t.judgeSmart) + '</span><input type="checkbox" id="o-judge"' + (CFG.judgeSmart ? " checked" : "") + "></label>" +
     '<span class="eyebrow">' + esc(t.optSection) + "</span>" +
     '<label class="toggle"><span>' + esc(t.optRead) + '</span><input type="checkbox" id="o-read"' + (CFG.readAloud ? " checked" : "") + "></label>" +
+    '<label class="toggle"><span>' + esc(t.optFace) + '</span><input type="checkbox" id="o-face"' + (CFG.face ? " checked" : "") + "></label>" +
+    "<label>" + esc(t.optAccent) + '<select class="input" id="o-accent">' + [["en-US", t.accUS], ["en-GB", t.accUK], ["en-AU", t.accAU]].map(a => '<option value="' + a[0] + '"' + (CFG.accent === a[0] ? " selected" : "") + ">" + esc(a[1]) + "</option>").join("") + "</select></label>" +
     '<label class="toggle"><span>' + esc(t.optCustom) + '</span><input type="checkbox" id="o-custom"' + (CFG.allowCustom ? " checked" : "") + "></label>" +
     '<button class="ghost" type="submit">' + esc(t.save) + "</button></form>" +
     '<form class="card form" id="pin-form" autocomplete="off"><span class="eyebrow">' + esc(t.pinSection) + "</span><label>" + esc(t.newPin) + '<input class="input pin" id="new-pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*"></label><button class="ghost" type="submit">' + esc(t.savePin) + "</button></form>" +
@@ -1233,11 +1385,23 @@ const ACT = {
     render();
   },
   thinkReset: () => { clearInterval(S.think.id); S.think.on = false; S.think.left = youngest() === 8 ? 60 : 120; render(); },
-  startDebate: () => { S.turns = []; S.ballot = null; S.saved = false; S.draft = {}; S.maxStage = 3; setStage("debate"); runPip(); },
+  startDebate: () => {
+    S.turns = []; S.ballot = null; S.saved = false; S.draft = {}; S.maxStage = 3;
+    // When the child speaks first on the face-to-face screen, the coach opens with a short spoken hello.
+    S.coachLine = faceOn() && S.sides.agree !== "pip" ? T().coachHello(str(S.players[active()[0]].name), theMotion()) : "";
+    setStage("debate");
+    if (S.coachLine && CFG.readAloud) speak(S.coachLine, {coach:true});
+    runPip();
+  },
   reason: b => { const next = order()[S.turns.length]; const r = next && S.lesson && S.lesson[next.side][+b.dataset.i]; if (r) insertInto("reason", r, false); },
   idea: b => { const next = order()[S.turns.length]; const r = next && S.lesson && S.lesson[next.side][+b.dataset.i]; if (r) insertInto("free", r, false); },
   starter: b => { const next = order()[S.turns.length]; const s = next && T().starters[next.kind] && T().starters[next.kind][+b.dataset.i]; if (s) insertInto("free", s, false); },
-  mic: b => { const k = b.dataset.k; if (S.listening === k) stopMic(); else startMic(k); },
+  mic: b => { const k = b.dataset.k; if (S.listening === k) stopMic(); else startMic(k, b.dataset.keep === "1"); },
+  again: () => { stopMic(); speak(coachText(), {coach:true}); },
+  slow: () => { stopMic(); speak(coachText(), {coach:true, rate:0.7}); },
+  cc: () => { CFG.captions = !CFG.captions; saveCfg(); render(); },
+  accent: b => { CFG.accent = b.dataset.v; saveCfg(); render(); stopMic(); speak(coachText(), {coach:true}); },
+  clearSpeech: () => { stopMic(true); S.draft.free = ""; S.speech.t = 0; S.err = ""; render(); },
   say: b => { const text = sayRef(b.dataset.ref); if (text) { stopMic(); speak(text); } },
   speak: b => {
     if (S.speech.on) { clearInterval(S.speech.id); S.speech.on = false; }
@@ -1249,7 +1413,7 @@ const ACT = {
     if (!next || next.who === "pip") return;
     if (finishMicThen(() => ACT.submit())) return;
     stopMic(true);
-    const text = next.kind === "opening"
+    const text = (next.kind === "opening" && !faceOn())
       ? ["point", "reason", "example"].map(k => (S.draft[k] || "").trim()).filter(Boolean).join(" ")
       : (S.draft.free || "").trim();
     if (text.length < 5) { S.err = T().tooShort; S.retry = ""; render(); const c = $("#composer"); if (c) c.scrollIntoView({block:"end"}); return; }
@@ -1316,6 +1480,7 @@ document.addEventListener("submit", async e => {
     CFG.fastModel = $("#m-fast").value.trim() || "claude-haiku-5-5";
     CFG.smartModel = $("#m-smart").value.trim() || "claude-sonnet-5-5";
     CFG.judgeSmart = $("#o-judge").checked; CFG.readAloud = $("#o-read").checked; CFG.allowCustom = $("#o-custom").checked;
+    CFG.face = $("#o-face").checked; CFG.accent = $("#o-accent").value;
     if (!CFG.allowCustom && S.motion.custom != null) S.motion = S.lastPreset;
     saveCfg(); S.pmsg = t.saved; S.pmsgOk = true; render(); window.scrollTo({top:0});
   } else if (f.id === "pin-form") {
