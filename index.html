@@ -260,6 +260,13 @@ textarea:focus{outline:none;border-color:var(--ink)}
 .autobar{position:sticky;top:8px;z-index:5;background:var(--card);border:2px solid var(--ink);border-radius:var(--r);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .autobar p{font-weight:700;flex:1 1 200px}
 
+/* Level choice and parent delivery checks */
+.lvl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lvl .seg button{padding:6px 12px;font-size:14px}
+.prow .lvl{grid-column:1 / -1}
+.delivery{display:grid;gap:8px;border-top:1px dashed var(--line);padding-top:10px}
+.delivery .chip[aria-pressed="true"]{background:var(--ok-bg);color:var(--ok-ink);border-color:transparent}
+
 /* Parent area */
 .form{display:grid;gap:10px}
 .form label{display:grid;gap:4px;font-size:14px;font-weight:700;color:var(--muted)}
@@ -375,8 +382,9 @@ const STR = {
     thinkTitle:"Think time", thinkTip:"Pick your best reason from the Learn cards and think of a real example from your own life.",
     start:"Start", pause:"Pause", reset:"Reset", startDebate:"Start the debate",
     speechOf:(i,n)=>"Speech "+i+" of "+n,
-    kinds:{opening:"Opening", rebuttal:"Rebuttal", closing:"Closing"},
-    kindHint:{opening:"Say your side, one reason, and an example.", rebuttal:"Answer one thing the other side said.", closing:"Say why your side wins. Keep it short."},
+    kinds:{opening:"Opening", question:"Question", answer:"Answer", rebuttal:"Rebuttal", closing:"Closing"},
+    kindHint:{opening:"Say your side, one reason, and an example.", answer:"Answer Robin's question in one or two sentences.", rebuttal:"Answer one thing the other side said.", closing:"Say why your side wins. Keep it short."},
+    kindHintHard:{opening:"Greet the judge, say your side, and give two reasons, each with an example.", answer:"Answer Robin's question directly, then say why.", rebuttal:"Quote what Robin said, explain why it is wrong or weak, then rebuild your own point.", closing:"Name the biggest point of disagreement and explain why your side wins it."},
     turnOf:n=>n+"'s turn",
     fPoint:"My side", fPointPh:"I think that…", fReason:"Reason", fReasonPh:"because…",
     fExample:"Example", fExamplePh:"For example…", fFree:"Your speech",
@@ -393,13 +401,14 @@ const STR = {
     progressTitle:"Progress", roundsN:n=>n+(n===1?" round":" rounds"), best:"best",
     installIos:"On an iPad, do this first: in Safari tap the Share button and choose “Add to Home Screen”. Then open Motion Club from the new icon and finish setup there, so the key stays saved.",
     installOther:"Tip: in the browser menu choose “Add to Home screen” (or “Install app”), then open Motion Club from the new icon and finish setup there.",
-    starters:{opening:["I think that ","because ","For example, "], rebuttal:["You said ","but I think ","That's not always true, because "], closing:["In conclusion, ","The most important reason is ","That's why "]},
+    starters:{opening:["I think that ","because ","For example, "], rebuttal:["You said ","but I think ","That's not always true, because "], closing:["In conclusion, ","The most important reason is ","That's why "], answer:["My answer is ","That's because ","I see your point, but "]},
+    startersHard:{opening:["Good afternoon, everyone. Today I will argue that ","My first reason is ","My second reason is "], answer:["My answer is ","That's because ","Even so, "], rebuttal:["My opponent said ","However, ","Even if that is true, "], closing:["The main disagreement in this debate was ","We win this point because ","For these reasons, "]},
     talk:"Talk", stopTalk:"Stop", listening:"Listening… speak now", micDenied:"The microphone is turned off for this app. Ask a parent to allow it, or tap the microphone on the keyboard instead.", micTrouble:"The Talk button isn't working on this device. Tap the microphone on the keyboard and speak instead.",
     noMic:"Tip: tap the microphone on your keyboard to talk instead of typing.",
     sayAloud:"Practice out loud", stop:"Stop", target:"target time", readAloud:"Read aloud",
     give:"Give my speech", tooShort:"Say or write at least one full sentence.",
     pip:"Robin", pipTag:"AI", pipThinking:"Robin is thinking…", pipAsk:"Ask Robin to speak",
-    allDone:"All six speeches are done.", judge:"Ask the judge",
+    allDone:"All the speeches are done.", judge:"Ask the judge",
     judgeBusy:"The judge is reading every speech…", judgeStopped:"Judging stopped. Tap Try again when you're ready.",
     decision:"Decision", wins:n=>n+" wins this round", points:"points",
     crit:{claim:"Clear side", reasons:"Reasons", examples:"Examples", listening:"Answering back", clarity:"Clear and kind"},
@@ -428,6 +437,9 @@ const STR = {
     autoSideSay:{agree:"agree", disagree:"disagree"}, autoReasons:"Here are some reasons you can use.",
     autoNudge:x=>"Take your time. You can start with: "+x.replace(/[ ,]+$/,"")+".",
     autoResult:(w,g,n)=>(w?w+". ":"")+(g?"You did this well. "+g+" ":"")+(n?"Next time, try this. "+n:""),
+    levelTitle:"Level", levelBasic:"Starter", levelHard:"Challenge", levelHint:"Challenge: longer speeches, a tougher Robin, a question round and a stricter judge.",
+    deliveryTitle:"Delivery (a parent checks while listening)", deliveryNote:"The AI judge only reads the words, so it cannot score this part.",
+    deliveryItems:{voice:"Loud, clear voice", pace:"Good speed", eyes:"Looked up", posture:"Stood tall"}, deliveryShort:"delivery",
     /* parent */
     setupTitle:"Parent setup",
     setupIntro:"Motion Club uses your own Claude API key. The key is saved only on this tablet and is never put on the website.",
@@ -480,8 +492,9 @@ const STR = {
     thinkTitle:"생각할 시간", thinkTip:"배우기 카드에서 가장 좋은 이유를 고르고, 내가 직접 겪은 예시를 떠올려 봐요.",
     start:"시작", pause:"멈춤", reset:"다시", startDebate:"토론 시작",
     speechOf:(i,n)=>n+"개 중 "+i+"번째 발언",
-    kinds:{opening:"입론", rebuttal:"반론", closing:"마무리"},
-    kindHint:{opening:"내 편, 이유 하나, 예시 하나를 말해요.", rebuttal:"상대가 한 말 하나에 대답해요.", closing:"우리 편이 왜 맞는지 짧게 정리해요."},
+    kinds:{opening:"입론", question:"질문", answer:"답변", rebuttal:"반론", closing:"마무리"},
+    kindHint:{opening:"내 편, 이유 하나, 예시 하나를 말해요.", answer:"로빈의 질문에 한두 문장으로 대답해요.", rebuttal:"상대가 한 말 하나에 대답해요.", closing:"우리 편이 왜 맞는지 짧게 정리해요."},
+    kindHintHard:{opening:"심판에게 인사하고, 내 편을 말하고, 이유 두 가지를 예시와 함께 말해요.", answer:"로빈의 질문에 바로 대답하고, 왜 그런지 말해요.", rebuttal:"로빈이 한 말을 짚고, 왜 틀리거나 약한지 설명한 다음, 내 주장을 다시 세워요.", closing:"가장 크게 부딪힌 점을 말하고, 왜 우리 편이 이기는지 설명해요."},
     turnOf:n=>n+" 차례",
     fPoint:"내 주장", fPointPh:"제 생각은…", fReason:"이유", fReasonPh:"왜냐하면…",
     fExample:"예시", fExamplePh:"예를 들어…", fFree:"내 발언",
@@ -498,13 +511,14 @@ const STR = {
     progressTitle:"실력 기록", roundsN:n=>n+"번 토론", best:"최고",
     installIos:"아이패드에서는 이것부터 하세요. 사파리에서 공유 버튼을 누르고 ‘홈 화면에 추가’를 고르세요. 그다음 새로 생긴 아이콘으로 Motion Club을 열고 거기서 설정을 마쳐야 키가 계속 저장돼요.",
     installOther:"팁: 브라우저 메뉴에서 ‘홈 화면에 추가’(또는 ‘앱 설치’)를 한 뒤, 새 아이콘으로 Motion Club을 열어서 설정을 마치세요.",
-    starters:{opening:["제 생각은 ","왜냐하면 ","예를 들어 "], rebuttal:["상대는 ","라고 했지만, ","그건 항상 맞지는 않아요. 왜냐하면 "], closing:["결론적으로, ","가장 중요한 이유는 ","그래서 "]},
+    starters:{opening:["제 생각은 ","왜냐하면 ","예를 들어 "], rebuttal:["상대는 ","라고 했지만, ","그건 항상 맞지는 않아요. 왜냐하면 "], closing:["결론적으로, ","가장 중요한 이유는 ","그래서 "], answer:["제 대답은 ","왜냐하면 ","그 말도 맞지만, "]},
+    startersHard:{opening:["안녕하세요. 저는 오늘 ","첫 번째 이유는 ","두 번째 이유는 "], answer:["제 대답은 ","왜냐하면 ","그렇다고 해도 "], rebuttal:["상대는 ","하지만 ","그 말이 맞다고 해도 "], closing:["이번 토론에서 가장 크게 부딪힌 점은 ","이 점에서 우리가 이기는 이유는 ","이런 이유로 "]},
     talk:"말하기", stopTalk:"멈춤", listening:"듣고 있어요… 지금 말해요", micDenied:"이 앱의 마이크가 꺼져 있어요. 부모님께 허용해 달라고 하거나, 키보드의 마이크 버튼을 눌러 말해 보세요.", micTrouble:"이 기기에서는 말하기 버튼이 잘 안 돼요. 키보드의 마이크 버튼을 누르고 말해 보세요.",
     noMic:"팁: 키보드의 마이크 버튼을 누르면 말로 입력할 수 있어요.",
     sayAloud:"소리 내어 연습", stop:"멈춤", target:"목표 시간", readAloud:"읽어 주기",
     give:"발언하기", tooShort:"한 문장 이상 말하거나 써 주세요.",
     pip:"로빈", pipTag:"AI", pipThinking:"로빈이 생각 중…", pipAsk:"로빈에게 발언 요청",
-    allDone:"여섯 번의 발언이 모두 끝났어요.", judge:"판정 받기",
+    allDone:"발언이 모두 끝났어요.", judge:"판정 받기",
     judgeBusy:"심판이 모든 발언을 읽는 중…", judgeStopped:"판정을 멈췄어요. 준비되면 다시 시도를 눌러 주세요.",
     decision:"판정", wins:n=>"이번 라운드 승자: "+n, points:"점",
     crit:{claim:"분명한 주장", reasons:"근거", examples:"예시", listening:"반박하기", clarity:"또박또박, 예의 있게"},
@@ -533,6 +547,9 @@ const STR = {
     autoSideSay:{agree:"찬성", disagree:"반대"}, autoReasons:"이런 이유를 쓸 수 있어요.",
     autoNudge:x=>"천천히 해도 돼요. 이렇게 시작해 봐요. "+x.trim(),
     autoResult:(w,g,n)=>(w?w+". ":"")+(g?"잘한 점이에요. "+g+" ":"")+(n?"다음엔 이렇게 해 봐요. "+n:""),
+    levelTitle:"단계", levelBasic:"기본", levelHard:"실전", levelHint:"실전: 발언이 길어지고, 로빈이 더 날카롭게 반박하고, 질문 시간이 생기고, 심판이 더 엄격해져요.",
+    deliveryTitle:"전달력 (부모님이 들으면서 체크)", deliveryNote:"AI 심판은 글만 읽어서 이 부분은 채점하지 못해요.",
+    deliveryItems:{voice:"크고 또렷한 목소리", pace:"알맞은 속도", eyes:"고개 들고 말하기", posture:"바른 자세"}, deliveryShort:"전달력",
     setupTitle:"부모님 설정",
     setupIntro:"Motion Club은 부모님의 Claude API 키로 작동해요. 키는 이 패드에만 저장되고 웹사이트에는 올라가지 않아요.",
     setupSteps:[
@@ -560,6 +577,8 @@ const STR = {
 };
 const LESSONS = window.MC_LESSONS || {};
 const CRIT = ["claim","reasons","examples","listening","clarity"];
+// Delivery can only be judged by a person in the room, so a parent ticks these on the ballot.
+const DELIVERY = ["voice","pace","eyes","posture"];
 const STAGES = ["topic","learn","sides","debate","ballot"];
 
 /* ===== Storage ===== */
@@ -573,14 +592,14 @@ const monthKey = () => { const d = new Date(); return d.getFullYear() + "-" + St
 /* ===== State ===== */
 const S = {
   lang:"en", mode:"ai",
-  players:[{name:"",age:8},{name:"",age:10}],
+  players:[{name:"",age:8,hard:false},{name:"",age:10,hard:false}],
   levelTab:8,
   motion:MOTIONS[8][0], lastPreset:MOTIONS[8][0],
   view:"topic", stage:"topic", maxStage:0,
   lesson:null, lessonKey:"", showHelper:false,
   sides:{agree:0, disagree:"pip"}, flipMsg:"",
   turns:[], draft:{},
-  ballot:null, saved:false,
+  ballot:null, saved:false, roundAt:0,
   busy:"", err:"", retry:"", ctl:null,
   think:{left:0,on:false,id:0}, speech:{t:0,on:false,id:0},
   listening:"", micMsg:"", micOff:false, talking:false, coachLine:"",
@@ -592,7 +611,7 @@ const S = {
   if (!p) return;
   if (p.lang === "ko" || p.lang === "en") S.lang = p.lang;
   if (p.mode === "ai" || p.mode === "duo") S.mode = p.mode;
-  if (Array.isArray(p.players)) p.players.slice(0,2).forEach((pl,i)=>{ if (pl) { S.players[i].name = String(pl.name||"").slice(0,24); S.players[i].age = pl.age === 10 ? 10 : 8; } });
+  if (Array.isArray(p.players)) p.players.slice(0,2).forEach((pl,i)=>{ if (pl) { S.players[i].name = String(pl.name||"").slice(0,24); S.players[i].age = pl.age === 10 ? 10 : 8; S.players[i].hard = !!pl.hard; } });
   S.levelTab = S.players[0].age;
 })();
 const savePrefs = () => store(K.prefs, {lang:S.lang, mode:S.mode, players:S.players});
@@ -614,9 +633,22 @@ const langName = () => S.lang === "ko" ? "Korean (한국어)" : "English";
 const motionText = () => S.motion.custom != null ? S.motion.custom : (S.motion[S.lang] || "");
 const theMotion = () => (S.lesson && S.lesson.motion) || motionText().trim();
 const maskKey = k => k ? k.slice(0, 10) + "…" + k.slice(-4) : "";
+// Challenge level ("hard") is chosen per child: longer speeches, a tougher coach, a stricter judge.
+const hardOf = who => who !== "pip" && !!(S.players[who] && S.players[who].hard);
+// At Challenge level, practice with the coach adds a question round after the two opening speeches.
+const quizOn = () => S.mode === "ai" && hardOf(active()[0]);
+const targetOf = next => !next || next.who === "pip" ? 90 : next.kind === "answer" ? 30 : hardOf(next.who) ? 120 : ageOf(next.who) <= 8 ? 60 : 90;
+const hintOf = next => { const t = T(); return (hardOf(next.who) && t.kindHintHard[next.kind]) || t.kindHint[next.kind] || ""; };
+const startersOf = next => { const t = T(); return (hardOf(next.who) && t.startersHard[next.kind]) || t.starters[next.kind] || []; };
 function order(){
   const out = [];
-  ["opening","rebuttal","closing"].forEach(k => { out.push({who:S.sides.agree, side:"agree", kind:k}); out.push({who:S.sides.disagree, side:"disagree", kind:k}); });
+  ["opening","rebuttal","closing"].forEach(k => {
+    out.push({who:S.sides.agree, side:"agree", kind:k}); out.push({who:S.sides.disagree, side:"disagree", kind:k});
+    if (k === "opening" && quizOn()) {
+      const kid = active()[0];
+      out.push({who:"pip", side:sideOf("pip"), kind:"question"}); out.push({who:kid, side:sideOf(kid), kind:"answer"});
+    }
+  });
   return out;
 }
 const defaultSides = () => S.mode === "ai" ? {agree:0, disagree:"pip"} : {agree:0, disagree:1};
@@ -739,29 +771,45 @@ function transcript(){
 }
 function pipPrompt(next){
   const kid = active()[0];
-  const age = S.players[kid].age;
+  const age = S.players[kid].age, hard = hardOf(kid);
   const otherSide = next.side === "agree" ? "disagree" : "agree";
-  const len = age <= 8 ? "2-3 short sentences, under 45 words, very simple words." : "3-5 short sentences, under 80 words.";
   const spoke = S.turns.some(t => t.who !== "pip");
-  const kindRule = {
-    opening: (spoke ? "First respond in one sentence to something the child said. Then " : "") + "state Robin's side clearly and give one reason with a simple everyday example.",
-    rebuttal: "Repeat a few words the child said, explain kindly why Robin disagrees, then end with one simple question the child can answer.",
-    closing: "Sum up Robin's best reason and say one specific nice thing about the child's argument."
-  }[next.kind];
+  const lead = spoke ? "First respond in one sentence to something the child said. Then " : "";
+  let len, kindRule, tone;
+  if (hard) {
+    len = age <= 8 ? "4-5 short sentences, under 70 words, simple words." : "5-7 sentences, about 90-120 words. Signpost clearly (First..., Second...).";
+    kindRule = {
+      opening: lead + "state Robin's side, say in one short sentence what the motion means, and give two reasons, each with a concrete example.",
+      question: "Ask ONE short, pointed question about the weakest part of the child's opening speech. Give only the question. Do not argue yet.",
+      rebuttal: "Quote one thing the child actually said, explain clearly why it is weak or what it leaves out, give a counter-example, and then rebuild one of Robin's own reasons.",
+      closing: "Name the main point where the two sides disagreed, explain why Robin's side wins that point, and finish with one specific compliment on the child's best argument."
+    }[next.kind];
+    tone = "- Debate like a strong, fair opponent at a school competition: challenge the child's reasoning directly and do not go easy, but stay respectful and encouraging. Never mean or sarcastic.";
+  } else {
+    len = age <= 8 ? "2-3 short sentences, under 45 words, very simple words." : "3-5 short sentences, under 80 words.";
+    kindRule = {
+      opening: lead + "state Robin's side clearly and give one reason with a simple everyday example.",
+      question: "Ask one simple question about something the child said. Give only the question.",
+      rebuttal: "Repeat a few words the child said, explain kindly why Robin disagrees, then end with one simple question the child can answer.",
+      closing: "Sum up Robin's best reason and say one specific nice thing about the child's argument."
+    }[next.kind];
+    tone = "- Be kind and playful, never mean or sarcastic. Argue at the child's level so they can answer back.";
+  }
+  if (next.kind === "question") len = "One or two sentences.";
   return [
     "In this debate you play Robin, a warm, encouraging debate coach character who talks with a " + age + "-year-old child at an international school on a video-call style screen. Robin is an AI character, not a real person, and never claims to be human or to have a human life. Write in " + langName() + ", in natural spoken language.",
     'Motion: "' + theMotion() + '"',
     "Robin argues to " + next.side.toUpperCase() + " with the motion. " + nameOf(kid) + " argues to " + otherSide.toUpperCase() + ".",
     "Debate so far:", transcript(), "",
-    "Now write Robin's " + next.kind + " speech.",
+    "Now write Robin's " + next.kind + (next.kind === "question" ? "" : " speech") + ".",
     "Rules:", "- " + len, "- " + kindRule,
-    "- Be kind and playful, never mean or sarcastic. Argue at the child's level so they can answer back.",
+    tone,
     "- Plain spoken text only: no markdown, no emoji, no headings, no speaker label. It will be read aloud."
   ].join("\n");
 }
 function judgePrompt(){
   const goals = active().map(i => { const g = lastGoal(nameOf(i)); return g ? nameOf(i) + ': "' + g + '"' : ""; }).filter(Boolean).join("; ");
-  const roster = active().map(i => nameOf(i) + " (age " + S.players[i].age + ", " + sideOf(i) + ")").join("; ");
+  const roster = active().map(i => nameOf(i) + " (age " + S.players[i].age + ", " + sideOf(i) + (hardOf(i) ? ", competition level" : "") + ")").join("; ");
   const pipLine = S.mode === "ai" ? "\n" + T().pip + " is an AI practice partner (" + sideOf("pip") + "). Do not score " + T().pip + ", but you may pick " + T().pip + " as the winner." : "";
   return [
     "Act as a kind, fair judge for a children's debate at an international school. Write all text in " + langName() + ".",
@@ -769,6 +817,7 @@ function judgePrompt(){
     "Children: " + roster + pipLine,
     "Full debate:", transcript(), "",
     "Judge each child for their age: a strong speech from an 8-year-old can be 2-3 simple sentences.",
+    active().some(hardOf) ? "For a child marked competition level, score like a school debate adjudicator: 5 means competition-ready for that age and is rare, 3 means adequate, 1-2 means the skill was missing. Reward directly answering the opponent's points and questions, comparing the two sides, and concrete examples. If the speeches were too short to develop the argument, say so in grow. Keep the wording kind." : "",
     goals ? "Goal each child was given after their last round: " + goals + ". If a child did what their goal asked, praise that in glow. Make grow a new, different tip." : "",
     "Score each child 1-5 on: claim (clear position), reasons (explains why), examples (real-life examples), listening (answers what the other side said), clarity (easy to follow and polite).",
     "Reply with only a JSON object in this shape, with no other text:",
@@ -1033,7 +1082,7 @@ function autoHeard(){
   S.auto.nudges += 1;
   if (S.auto.nudges > 2) { autoPause(); return; }
   const next = order()[S.turns.length];
-  if (next && next.who !== "pip") speak(T().autoNudge(T().starters[next.kind][0]), {coach:true, silent:!CFG.readAloud, done:autoTurn});
+  if (next && next.who !== "pip") speak(T().autoNudge(startersOf(next)[0] || ""), {coach:true, silent:!CFG.readAloud, done:autoTurn});
 }
 // Try once more by itself after a short network or server problem.
 function autoRetry(e, fn){
@@ -1107,16 +1156,23 @@ async function surprise(){
   } catch (e) { S.err = errCopy(e); S.retry = "surprise"; }
   S.busy = ""; render();
 }
+// When the coach stops speaking: carry on the automatic debate, or, when the coach has two turns
+// in a row (a speech and then the question), take the second one without waiting for a tap.
+function afterPip(){
+  if (S.auto.on) { autoTurn(); return; }
+  const next = order()[S.turns.length];
+  if (next && next.who === "pip" && !S.busy && !S.err && S.view === "stage" && S.stage === "debate") runPip();
+}
 async function runPip(){
   const next = order()[S.turns.length];
   if (!next || next.who !== "pip" || S.busy) return;
   S.busy = "pip"; S.err = ""; if (S.auto.on) autoStep("robin"); render(); scrollEnd();
   const ctl = S.ctl = new AbortController();
   try {
-    const text = await callClaude(pipPrompt(next), {signal:ctl.signal, maxTokens:400});
+    const text = await callClaude(pipPrompt(next), {signal:ctl.signal, maxTokens: hardOf(active()[0]) ? 700 : 400});
     S.turns.push({who:"pip", side:next.side, kind:next.kind, text});
     S.auto.nudges = 0; S.auto.retries = 0;
-    if (CFG.readAloud || S.auto.on) speak(text, {coach:true, silent:!CFG.readAloud, done:autoTurn});
+    speak(text, {coach:true, silent:!CFG.readAloud, done:afterPip});
   } catch (e) {
     if (!(e && e.code === "cancelled")) { S.err = errCopy(e); S.retry = "pip"; }
     autoRetry(e, runPip);
@@ -1146,7 +1202,7 @@ function normBallot(d){
     const scores = {};
     CRIT.forEach(c => { const n = Math.round(Number(src.scores && src.scores[c])); scores[c] = n >= 1 && n <= 5 ? n : 3; });
     return {who:pi, name:nm, side:sideOf(pi), scores, total:CRIT.reduce((a, c) => a + scores[c], 0),
-      glow:str(src.glow), grow:str(src.grow), bestLine:str(src.bestLine), tryThis:str(src.tryThis)};
+      glow:str(src.glow), grow:str(src.grow), bestLine:str(src.bestLine), tryThis:str(src.tryThis), delivery:{}};
   });
   return {players, winner:str(d && d.decision && d.decision.winner), why:str(d && d.decision && d.decision.why), tableTalk:str(d && d.tableTalk)};
 }
@@ -1154,13 +1210,23 @@ function saveRound(){
   if (S.saved || !S.ballot) return;
   S.saved = true;
   const rounds = load(K.rounds, []);
+  S.roundAt = Date.now();
   rounds.unshift({
-    at: Date.now(), motion: theMotion().slice(0, 200), mode: S.mode, lang: S.lang,
+    at: S.roundAt, motion: theMotion().slice(0, 200), mode: S.mode, lang: S.lang,
     winner: S.ballot.winner.slice(0, 40),
-    players: S.ballot.players.map(p => ({name:p.name, age:S.players[p.who].age, side:p.side, total:p.total, grow:p.grow.slice(0, 240)})),
+    players: S.ballot.players.map(p => ({name:p.name, age:S.players[p.who].age, side:p.side, total:p.total, grow:p.grow.slice(0, 240), hard:hardOf(p.who)})),
     turns: S.turns.map(t => ({name:nameOf(t.who), side:t.side, kind:t.kind, text:t.text}))
   });
   store(K.rounds, rounds.slice(0, 60));
+}
+// A parent's delivery ticks are kept with the finished round.
+function saveDelivery(){
+  if (!S.ballot || !S.roundAt) return;
+  const rounds = load(K.rounds, []);
+  const r = rounds.find(x => x.at === S.roundAt);
+  if (!r || !Array.isArray(r.players)) return;
+  S.ballot.players.forEach((p, i) => { if (r.players[i]) r.players[i].delivery = DELIVERY.filter(k => p.delivery && p.delivery[k]); });
+  store(K.rounds, rounds);
 }
 
 /* ===== Icons ===== */
@@ -1215,21 +1281,27 @@ function recentHTML(){
     }).join("") + "</ul>";
   return progressHTML() + '<section class="block"><h2>' + esc(t.recentTitle) + "</h2>" + body + "</section>";
 }
+function levelSeg(i){
+  const t = T(), on = !!S.players[i].hard;
+  return '<div class="lvl"><span class="flabel">' + esc(t.levelTitle) + '</span><div class="seg" role="group" aria-label="' + esc(t.levelTitle) + '">' +
+    '<button data-act="level" data-p="' + i + '" data-v="0" aria-pressed="' + !on + '">' + esc(t.levelBasic) + '</button>' +
+    '<button data-act="level" data-p="' + i + '" data-v="1" aria-pressed="' + on + '">' + esc(t.levelHard) + "</button></div></div>";
+}
 function topicHTML(){
   const t = T();
   const modes = [["ai", t.modeAi, t.modeAiSub], ["duo", t.modeDuo, t.modeDuoSub]].map(m =>
     '<button class="mode" data-act="mode" data-v="' + m[0] + '" aria-pressed="' + (S.mode === m[0]) + '"><b>' + esc(m[1]) + "</b><span>" + esc(m[2]) + "</span></button>").join("");
   const players = active().map(i =>
     '<div class="prow"><label class="tag" for="p' + i + '-name">' + esc(t.speakerN(i + 1)) + '</label><input id="p' + i + '-name" maxlength="24" autocomplete="off" placeholder="' + esc(t.namePh) + '" value="' + esc(S.players[i].name) + '">' +
-    '<div class="seg" role="group" aria-label="Age">' + [8, 10].map(a => '<button data-act="age" data-p="' + i + '" data-v="' + a + '" aria-pressed="' + (S.players[i].age === a) + '">' + a + "</button>").join("") + "</div></div>").join("");
+    '<div class="seg" role="group" aria-label="Age">' + [8, 10].map(a => '<button data-act="age" data-p="' + i + '" data-v="' + a + '" aria-pressed="' + (S.players[i].age === a) + '">' + a + "</button>").join("") + "</div>" + levelSeg(i) + "</div>").join("");
   const custom = S.motion.custom != null;
   const chips = MOTIONS[S.levelTab].map(m =>
     '<button class="chip" data-act="motion" data-k="' + m.key + '" aria-pressed="' + (!custom && S.motion.key === m.key) + '">' + esc(m[S.lang]) + "</button>").join("");
   const mt = motionText();
   const customRow = CFG.allowCustom ? '<div class="row"><input class="input" id="custom-motion" maxlength="160" autocomplete="off" placeholder="' + esc(t.customPh) + '" value="' + esc(custom ? S.motion.custom : "") + '"><button class="ghost" data-act="surprise"' + (S.busy ? " disabled" : "") + ">" + esc(S.busy === "surprise" ? t.surpriseBusy : t.surprise) + "</button></div>" : "";
   const auto = '<section class="autocard"><h2>' + esc(t.autoTitle) + "</h2><p>" + esc(t.autoIntro) + "</p>" + S.players.map((p, i) =>
-    '<div class="autorow"><input class="input" id="a' + i + '-name" maxlength="24" autocomplete="off" aria-label="' + esc(t.namePh) + '" placeholder="' + esc(t.namePh) + " (" + esc(t.autoAge(p.age)) + ')" value="' + esc(p.name) + '">' +
-    '<button class="primary" data-act="autoStart" data-p="' + i + '"' + (S.busy ? " disabled" : "") + ">▶ " + esc(t.autoStart(str(p.name) || t.autoAge(p.age))) + "</button></div>").join("") + "</section>";
+    '<div class="autorow"><input class="input" id="a' + i + '-name" maxlength="24" autocomplete="off" aria-label="' + esc(t.namePh) + '" placeholder="' + esc(t.namePh) + " (" + esc(t.autoAge(p.age)) + ')" value="' + esc(p.name) + '">' + levelSeg(i) +
+    '<button class="primary" data-act="autoStart" data-p="' + i + '"' + (S.busy ? " disabled" : "") + ">▶ " + esc(t.autoStart(str(p.name) || t.autoAge(p.age))) + "</button></div>").join("") + '<p class="small muted">' + esc(t.levelHint) + "</p></section>";
   return auto + '<section class="block"><h2>' + esc(t.modeTitle) + '</h2><div class="modes">' + modes + '</div><div class="players">' + players + "</div></section>" +
     '<section class="block"><h2>' + esc(t.motionTitle) + "</h2>" +
     '<div class="slip"><div class="slip-head"><span class="eyebrow">' + esc(t.motionEyebrow) + "</span>" + sayBtn("motion") + '</div><p id="slip-text" class="slip-text' + (mt.trim() ? "" : " empty") + '">' + esc(mt.trim() || "…") + "</p></div>" +
@@ -1292,7 +1364,7 @@ function ideasHTML(side){
 }
 function composerHTML(next){
   const t = T(), k = next.kind, side = next.side;
-  const target = ageOf(next.who) <= 8 ? 60 : 90;
+  const target = targetOf(next);
   const g = lastGoal(nameOf(next.who));
   const goal = g ? '<div class="goal"><b>' + esc(t.goalTitle) + "</b>" + esc(g) + "</div>" : "";
   let fields;
@@ -1302,9 +1374,9 @@ function composerHTML(next){
       (reasons.length ? '<div class="field"><span class="flabel">' + esc(t.useReason) + '</span><div class="chips small">' + reasons.map((r, i) => '<button class="chip chip-' + side + '" data-act="reason" data-i="' + i + '">' + esc(r) + "</button>").join("") + "</div></div>" : "") +
       field("example", t.fExample, t.fExamplePh, 2);
   } else {
-    fields = '<div class="chips small">' + t.starters[k].map((s, i) => '<button class="chip" data-act="starter" data-i="' + i + '">' + esc(s.trim()) + "…</button>").join("") + "</div>" + field("free", t.fFree, "", 4) + ideasHTML(side);
+    fields = '<div class="chips small">' + startersOf(next).map((s, i) => '<button class="chip" data-act="starter" data-i="' + i + '">' + esc(s.trim()) + "…</button>").join("") + "</div>" + field("free", t.fFree, "", 4) + ideasHTML(side);
   }
-  return '<section class="composer ' + side + '" id="composer"><span class="eyebrow">' + esc(t.kinds[k]) + " · " + esc(t[side]) + "</span><h3>" + esc(t.turnOf(nameOf(next.who))) + '</h3><p class="small">' + esc(t.kindHint[k]) + "</p>" +
+  return '<section class="composer ' + side + '" id="composer"><span class="eyebrow">' + esc(t.kinds[k]) + " · " + esc(t[side]) + "</span><h3>" + esc(t.turnOf(nameOf(next.who))) + '</h3><p class="small">' + esc(hintOf(next)) + "</p>" +
     goal + fields + (micOn() ? "" : '<p class="small muted">' + esc(t.noMic) + "</p>") + '<p class="small msg" id="mic-msg"' + (S.micMsg ? "" : " hidden") + ">" + esc(S.micMsg) + "</p>" +
     '<div class="speak"><button class="ghost" data-act="speak" id="speak-btn">' + esc(S.speech.on ? t.stop : t.sayAloud) + '</button><span class="time" id="speech-clock">' + fmt(S.speech.t) + '</span><span class="small muted">' + esc(t.target) + " " + fmt(target) + "</span></div>" +
     msgHTML() + '<button class="primary" data-act="submit">' + esc(t.give) + "</button></section>";
@@ -1343,13 +1415,13 @@ function coachSVG(){
 }
 function facePanelHTML(next){
   const t = T(), k = next.kind, side = next.side;
-  const target = ageOf(next.who) <= 8 ? 60 : 90;
+  const target = targetOf(next);
   const g = lastGoal(nameOf(next.who));
   const goal = g ? '<div class="goal"><b>' + esc(t.goalTitle) + "</b>" + esc(g) + "</div>" : "";
   const on = S.listening === "free";
   const mic = micOn() ? '<button class="mic bigmic" data-act="mic" data-k="free" data-keep="1" aria-pressed="' + on + '">' + I.mic + "<span>" + esc(on ? t.stopTalk : t.talk) + "</span></button>" : "";
-  const starters = (t.starters[k] || []).map((x, i) => '<button class="chip" data-act="starter" data-i="' + i + '">' + esc(x.trim()) + "…</button>").join("");
-  return '<section class="composer ' + side + '" id="composer"><span class="eyebrow">' + esc(t.kinds[k]) + " · " + esc(t[side]) + "</span><h3>" + esc(t.turnOf(nameOf(next.who))) + '</h3><p class="small">' + esc(t.kindHint[k]) + "</p>" + goal +
+  const starters = startersOf(next).map((x, i) => '<button class="chip" data-act="starter" data-i="' + i + '">' + esc(x.trim()) + "…</button>").join("");
+  return '<section class="composer ' + side + '" id="composer"><span class="eyebrow">' + esc(t.kinds[k]) + " · " + esc(t[side]) + "</span><h3>" + esc(t.turnOf(nameOf(next.who))) + '</h3><p class="small">' + esc(hintOf(next)) + "</p>" + goal +
     '<div class="talkrow">' + mic + '<div class="speak"><span class="time" id="speech-clock">' + fmt(S.speech.t) + '</span><span class="small muted">' + esc(t.target) + " " + fmt(target) + "</span></div></div>" +
     '<p class="interim" id="interim-free"' + (on ? "" : " hidden") + ">" + (on ? esc(t.listening) : "") + "</p>" +
     (micOn() ? "" : '<p class="small muted">' + esc(t.noMic) + "</p>") + '<p class="small msg" id="mic-msg"' + (S.micMsg ? "" : " hidden") + ">" + esc(S.micMsg) + "</p>" +
@@ -1373,7 +1445,7 @@ function faceHTML(t, ord, next){
   let tail;
   if (S.busy === "pip") tail = '<div class="row"><button class="ghost" data-act="cancel">' + esc(t.cancel) + "</button></div>";
   else if (!next) tail = '<div class="card" id="debate-end"><p>' + esc(t.allDone) + "</p>" + msgHTML() + '<button class="primary" data-act="judge">' + esc(t.judge) + " →</button></div>";
-  else if (next.who === "pip") tail = msgHTML() + '<button class="ghost" data-act="pip">' + esc(t.pipAsk) + "</button>";
+  else if (next.who === "pip") tail = msgHTML() + (S.talking && !S.err ? "" : '<button class="ghost" data-act="pip">' + esc(t.pipAsk) + "</button>");
   else tail = facePanelHTML(next);
   const n = Math.min(S.turns.length + 1, ord.length);
   const log = S.turns.length ? '<details class="log"><summary>' + esc(t.logTitle) + '</summary><div class="thread">' + S.turns.map((x, i) => bubbleHTML(x, i, false)).join("") + "</div></details>" : "";
@@ -1406,6 +1478,7 @@ function ballotHTML(){
     '<div class="gg">' + (p.glow ? "<div><b>" + esc(t.glow) + "</b>" + esc(p.glow) + "</div>" : "") + (p.grow ? "<div><b>" + esc(t.grow) + "</b>" + esc(p.grow) + "</div>" : "") + "</div>" +
     (p.bestLine ? '<div><span class="eyebrow">' + esc(t.bestLine) + '</span><p class="quote">“' + esc(p.bestLine) + "”</p></div>" : "") +
     (p.tryThis ? '<div><div class="card-head"><span class="eyebrow">' + esc(t.tryThis) + "</span>" + sayBtn("try:" + pi) + "</div><p>" + esc(p.tryThis) + "</p></div>" : "") +
+    '<div class="delivery"><span class="eyebrow">' + esc(t.deliveryTitle) + '</span><div class="chips small">' + DELIVERY.map(k => '<button class="chip" data-act="delivery" data-p="' + pi + '" data-k="' + k + '" aria-pressed="' + !!(p.delivery && p.delivery[k]) + '">' + esc(t.deliveryItems[k]) + "</button>").join("") + '</div><span class="small muted">' + esc(t.deliveryNote) + "</span></div>" +
     "</article>").join("");
   const table = B.tableTalk ? '<section class="warm"><div class="card-head"><span class="eyebrow">' + esc(t.tableTalk) + "</span>" + sayBtn("table") + "</div><p>" + esc(B.tableTalk) + '</p><span class="small muted">' + esc(t.tableNote) + "</span></section>" : "";
   return slipHTML(theMotion()) + decision + cards + table +
@@ -1439,7 +1512,7 @@ function parentHTML(){
   const hist = !rounds.length ? '<p class="muted">' + esc(t.historyEmpty) + "</p>" : rounds.map(r => {
     const d = new Date(Number(r.at) || 0);
     const when = d.getFullYear() + "." + (d.getMonth() + 1) + "." + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-    const ps = (r.players || []).map(p => esc(p.name) + " " + (Number(p.total) || 0) + "/25").join(" · ");
+    const ps = (r.players || []).map(p => esc(p.name) + " " + (Number(p.total) || 0) + "/25" + (p.hard ? " (" + esc(t.levelHard) + ")" : "") + (Array.isArray(p.delivery) ? ", " + esc(t.deliveryShort) + " " + p.delivery.length + "/" + DELIVERY.length : "")).join(" · ");
     return "<details><summary>" + esc(r.motion) + '</summary><p class="small muted">' + when + " · " + ps + (r.winner ? " · " + esc(r.winner) + " " + esc(t.won) : "") + '</p><div class="tx">' +
       (r.turns || []).map(x => "<p><b>" + esc(x.name) + " · " + esc((t.kinds[x.kind] || x.kind)) + "</b><br>" + esc(x.text) + "</p>").join("") + "</div></details>";
   }).join("");
@@ -1486,8 +1559,7 @@ function tickThink(){
 function tickSpeech(){
   S.speech.t += 1;
   const el = $("#speech-clock");
-  const next = order()[S.turns.length];
-  const target = next && ageOf(next.who) <= 8 ? 60 : 90;
+  const target = targetOf(order()[S.turns.length]);
   if (el) { el.textContent = fmt(S.speech.t); el.classList.toggle("over", S.speech.t > target); }
 }
 
@@ -1552,7 +1624,16 @@ const ACT = {
   },
   reason: b => { const next = order()[S.turns.length]; const r = next && S.lesson && S.lesson[next.side][+b.dataset.i]; if (r) insertInto("reason", r, false); },
   idea: b => { const next = order()[S.turns.length]; const r = next && S.lesson && S.lesson[next.side][+b.dataset.i]; if (r) insertInto("free", r, false); },
-  starter: b => { const next = order()[S.turns.length]; const s = next && T().starters[next.kind] && T().starters[next.kind][+b.dataset.i]; if (s) insertInto("free", s, false); },
+  starter: b => { const next = order()[S.turns.length]; const s = next && startersOf(next)[+b.dataset.i]; if (s) insertInto("free", s, false); },
+  level: b => { S.players[+b.dataset.p].hard = b.dataset.v === "1"; savePrefs(); render(); },
+  delivery: b => {
+    const p = S.ballot && S.ballot.players[+b.dataset.p];
+    if (!p) return;
+    p.delivery = p.delivery || {};
+    p.delivery[b.dataset.k] = !p.delivery[b.dataset.k];
+    b.setAttribute("aria-pressed", String(!!p.delivery[b.dataset.k]));
+    saveDelivery();
+  },
   mic: b => { const k = b.dataset.k; if (S.listening === k) { stopMic(); if (S.auto.on) setTimeout(() => { if (!S.listening && S.auto.step === "listen") autoHeard(); }, 900); } else { if (S.auto.on) autoStep("listen"); startMic(k, b.dataset.keep === "1"); } },
   autoStart: b => autoStart(+b.dataset.p),
   autoPause: () => autoPause(),
@@ -1562,10 +1643,10 @@ const ACT = {
     S.auto.on = true; S.auto.paused = false; S.auto.nudges = 0; S.auto.retries = 0; S.err = ""; S.auto.step = "robin"; keepAwake(true); render();
     if (S.stage === "learn") autoLesson(); else autoTurn();
   },
-  again: () => { stopMic(); speak(coachText(), {coach:true, done:autoTurn}); },
-  slow: () => { stopMic(); speak(coachText(), {coach:true, done:autoTurn, rate:0.7}); },
+  again: () => { stopMic(); speak(coachText(), {coach:true, done:afterPip}); },
+  slow: () => { stopMic(); speak(coachText(), {coach:true, done:afterPip, rate:0.7}); },
   cc: () => { CFG.captions = !CFG.captions; saveCfg(); render(); },
-  accent: b => { CFG.accent = b.dataset.v; saveCfg(); render(); stopMic(); speak(coachText(), {coach:true, done:autoTurn}); },
+  accent: b => { CFG.accent = b.dataset.v; saveCfg(); render(); stopMic(); speak(coachText(), {coach:true, done:afterPip}); },
   clearSpeech: () => { stopMic(true); S.draft.free = ""; S.speech.t = 0; S.err = ""; render(); autoTurn(); },
   say: b => { const text = sayRef(b.dataset.ref); if (text) { stopMic(); speak(text); } },
   speak: b => {
