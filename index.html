@@ -254,6 +254,12 @@ textarea:focus{outline:none;border-color:var(--ink)}
 #view details.log{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:12px 16px}
 .log .thread{margin-top:10px}
 
+/* Automatic debate */
+.autocard{background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:16px;display:grid;gap:12px}
+.autorow{display:grid;gap:8px}
+.autobar{position:sticky;top:8px;z-index:5;background:var(--card);border:2px solid var(--ink);border-radius:var(--r);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.autobar p{font-weight:700;flex:1 1 200px}
+
 /* Parent area */
 .form{display:grid;gap:10px}
 .form label{display:grid;gap:4px;font-size:14px;font-weight:700;color:var(--muted)}
@@ -410,6 +416,18 @@ const STR = {
     eRefused:"The AI couldn't help with that. Try a different motion or different words.",
     eOops:"That didn't work. Tap Try again.",
     needKey:"Ask a parent to finish setup first.",
+    autoTitle:"Automatic debate", autoIntro:"One tap. Robin picks the motion and your side, turns the microphone on and off, and runs the whole debate.",
+    autoStart:n=>"Start "+n+"'s debate", autoAge:a=>"age "+a,
+    autoLearn:s=>"Your side today: "+s+". Listen first.", autoThink:n=>"Think of your own example. We start in "+n+".",
+    autoGo:"Okay, let's begin! You go first. I'm listening!",
+    autoRobin:"Robin's turn. Listen.", autoListen:"Your turn. Just speak! I send it when you finish.",
+    autoSend:n=>"Finished? Sending in "+n+".", autoJudge:n=>"Great debate! The judge starts in "+n+".", autoRetry:n=>"That didn't work. Trying again in "+n+".",
+    autoType:"Type your speech, then tap Give my speech. The rest is automatic.",
+    autoPaused:"Automatic debate is paused.", autoPause:"Pause", autoResume:"Continue automatically", autoSkip:"Start now", autoMore:"I have more to say",
+    autoIntroSay:(n,m,s)=>"Hi"+(n?" "+n:"")+"! I'm Robin, your AI coach. Today's motion is: "+m+" You will "+s+".",
+    autoSideSay:{agree:"agree", disagree:"disagree"}, autoReasons:"Here are some reasons you can use.",
+    autoNudge:x=>"Take your time. You can start with: "+x.replace(/[ ,]+$/,"")+".",
+    autoResult:(w,g,n)=>(w?w+". ":"")+(g?"You did this well. "+g+" ":"")+(n?"Next time, try this. "+n:""),
     /* parent */
     setupTitle:"Parent setup",
     setupIntro:"Motion Club uses your own Claude API key. The key is saved only on this tablet and is never put on the website.",
@@ -503,6 +521,18 @@ const STR = {
     eRefused:"AI가 도와줄 수 없는 내용이에요. 다른 논제나 표현으로 바꿔 보세요.",
     eOops:"잘 안 됐어요. 다시 시도를 눌러 주세요.",
     needKey:"부모님 설정을 먼저 마쳐 주세요.",
+    autoTitle:"자동 토론", autoIntro:"한 번만 누르면 돼요. 로빈이 논제와 편을 고르고, 마이크도 알아서 켜고 끄면서 끝까지 진행해요.",
+    autoStart:n=>n+" 토론 시작", autoAge:a=>a+"살",
+    autoLearn:s=>"오늘 내 편: "+s+". 먼저 들어 봐요.", autoThink:n=>"내 예시를 떠올려 봐요. "+n+"초 뒤에 시작해요.",
+    autoGo:"자, 시작해 볼까요? 먼저 말해 주세요. 잘 듣고 있을게요!",
+    autoRobin:"로빈 차례예요. 잘 들어 봐요.", autoListen:"내 차례예요. 그냥 말하면 돼요! 다 말하면 알아서 보내요.",
+    autoSend:n=>"다 말했나요? "+n+"초 뒤에 보내요.", autoJudge:n=>"잘했어요! "+n+"초 뒤에 판정해요.", autoRetry:n=>"잘 안 됐어요. "+n+"초 뒤에 다시 해 볼게요.",
+    autoType:"할 말을 쓰고 ‘발언하기’를 눌러요. 나머지는 자동이에요.",
+    autoPaused:"자동 진행을 멈췄어요.", autoPause:"멈추기", autoResume:"자동으로 이어 하기", autoSkip:"바로 시작", autoMore:"더 말할래요",
+    autoIntroSay:(n,m,s)=>(n?n+", ":"")+"안녕하세요! 저는 AI 코치 로빈이에요. 오늘의 논제는 "+m+" 오늘은 "+s+" 편이에요.",
+    autoSideSay:{agree:"찬성", disagree:"반대"}, autoReasons:"이런 이유를 쓸 수 있어요.",
+    autoNudge:x=>"천천히 해도 돼요. 이렇게 시작해 봐요. "+x.trim(),
+    autoResult:(w,g,n)=>(w?w+". ":"")+(g?"잘한 점이에요. "+g+" ":"")+(n?"다음엔 이렇게 해 봐요. "+n:""),
     setupTitle:"부모님 설정",
     setupIntro:"Motion Club은 부모님의 Claude API 키로 작동해요. 키는 이 패드에만 저장되고 웹사이트에는 올라가지 않아요.",
     setupSteps:[
@@ -554,6 +584,7 @@ const S = {
   busy:"", err:"", retry:"", ctl:null,
   think:{left:0,on:false,id:0}, speech:{t:0,on:false,id:0},
   listening:"", micMsg:"", micOff:false, talking:false, coachLine:"",
+  auto:{on:false, paused:false, step:"", left:0, nudges:0, retries:0},
   pmsg:"", pmsgOk:false, confirmClear:false, editKey:false
 };
 (function(){
@@ -590,7 +621,7 @@ function order(){
 }
 const defaultSides = () => S.mode === "ai" ? {agree:0, disagree:"pip"} : {agree:0, disagree:1};
 // Face-to-face screen: only when one child practises with the AI coach.
-const faceOn = () => !!CFG.face && S.mode === "ai";
+const faceOn = () => (!!CFG.face || S.auto.on || S.auto.paused) && S.mode === "ai";
 
 /* ===== Claude API ===== */
 function safetySystem(){
@@ -775,12 +806,13 @@ function stopMic(discard){
 // After it fails, switch to the keyboard-microphone tip instead of leaving a dead button.
 function micFail(text, hard){
   stopMic(true);
-  if (micWorked && !hard) return;
+  if (micWorked && !hard) { if (S.auto.on) autoHeard(); return; }
   micFails += 1;
   if (hard || micFails >= 2) {
     S.micOff = true; S.micMsg = "";
     if (S.view === "stage" && S.stage === "debate") render();
-  } else micNote(text);
+    if (S.auto.on) autoStep("type");
+  } else { micNote(text); if (S.auto.on) autoHeard(); }
 }
 // If the child taps the big button while still talking, wait briefly for the last words.
 function finishMicThen(fn){
@@ -826,18 +858,19 @@ function listen(key){
   r.onerror = e => {
     const err = e && e.error;
     if (err === "no-speech" || err === "aborted") return;
-    if (err === "not-allowed") { stopMic(true); micNote(T().micDenied); }
+    if (err === "not-allowed") { stopMic(true); micNote(T().micDenied); if (S.auto.on) autoStep("type"); }
     else micFail(T().micTrouble, err === "service-not-allowed");
   };
   r.onend = () => {
     if (rec !== r) return;
     clearTimeout(micTimer); rec = null;
     if (afterMic) { micIdle(); clearTimeout(afterMicTimer); const f = afterMic; afterMic = null; f(); return; }
-    if (micKeep && micWorked && S.listening === key) {
+    if (micKeep && micWorked && S.listening === key && !(S.auto.on && S.speech.t > 180)) {
       micSilent = heard ? 0 : micSilent + 1;
-      if (micSilent < 2) { setTimeout(() => { if (S.listening === key && !rec) listen(key); }, 250); return; }
+      if (micSilent < (S.auto.on ? 3 : 2)) { setTimeout(() => { if (S.listening === key && !rec) listen(key); }, 250); return; }
     }
     micIdle();
+    if (S.auto.on) autoHeard();
   };
   rec = r; S.listening = key;
   try { r.start(); } catch (e) { rec = null; micIdle(); micFail(T().micTrouble); return; }
@@ -852,7 +885,7 @@ let voiceUnlocked = false, talkId = 0, talkTimer = 0;
 function unlockVoice(e){
   if (voiceUnlocked || !canSpeak) return;
   voiceUnlocked = true;
-  if (e && e.target && e.target.closest && e.target.closest('[data-act="say"],[data-act="again"],[data-act="slow"],[data-act="accent"],[data-act="startDebate"]')) return;
+  if (e && e.target && e.target.closest && e.target.closest('[data-act="say"],[data-act="again"],[data-act="slow"],[data-act="accent"],[data-act="startDebate"],[data-act="autoStart"],[data-act="autoResume"]')) return;
   try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch (err) {}
 }
 document.addEventListener("click", unlockVoice, true);
@@ -876,12 +909,20 @@ function pickVoice(lang){
     return vs.find(v => norm(v) === lang) || vs[0] || null;
   } catch (e) { return null; }
 }
-// opts.coach animates the coach while speaking; opts.rate slows the voice down.
+// opts.coach animates the coach while speaking; opts.rate slows the voice down;
+// opts.done runs once when the speech ends (or after reading time if there is no voice).
 function speak(text, opts){
-  if (!canSpeak || !text) return;
   opts = opts || {};
+  if (!text || (!canSpeak && !opts.done)) return;
   talkId += 1;
   const id = talkId;
+  let ended = false;
+  const finish = () => {
+    if (id !== talkId || ended) return;
+    ended = true; setTalking(false);
+    if (opts.done) setTimeout(() => { if (id === talkId) opts.done(); }, 400);
+  };
+  if (!canSpeak || opts.silent) { setTimeout(finish, Math.min(20000, 1500 + text.length * 60)); return; }
   setTalking(false);
   try {
     if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
@@ -890,15 +931,123 @@ function speak(text, opts){
     u.lang = lang; u.rate = opts.rate || 0.95;
     const v = pickVoice(lang);
     if (v) u.voice = v;
-    if (opts.coach) u.onend = u.onerror = () => { if (id === talkId) setTalking(false); };
+    if (opts.coach || opts.done) u.onend = u.onerror = finish;
     speechSynthesis.speak(u);
-    if (opts.coach) {
-      setTalking(true);
-      talkTimer = setTimeout(() => { if (id === talkId) setTalking(false); }, Math.min(90000, 4000 + text.length * 150));
+    if (opts.coach || opts.done) {
+      if (opts.coach) setTalking(true);
+      talkTimer = setTimeout(finish, Math.min(90000, 4000 + text.length * 150 / Math.min(1, u.rate)));
     }
-  } catch (e) { setTalking(false); }
+  } catch (e) { setTalking(false); finish(); }
 }
 if (canSpeak) { try { speechSynthesis.getVoices(); } catch (e) {} }
+
+/* ===== Automatic debate =====
+   One tap starts it. After that every step starts the next one:
+   lesson read aloud -> think time -> speeches (the microphone opens by itself and the
+   speech is sent after a quiet countdown) -> judge -> result read aloud.
+   It runs one debate only, and it pauses instead of calling the AI when nobody is speaking. */
+let autoTimer = 0, wakeLock = null;
+function autoClear(){ clearInterval(autoTimer); autoTimer = 0; }
+function autoText(){
+  const t = T(), a = S.auto;
+  if (a.paused) return t.autoPaused;
+  return ({learn:() => t.autoLearn(t[sideOf(0)]), think:() => t.autoThink(a.left), robin:() => t.autoRobin, listen:() => t.autoListen,
+    send:() => t.autoSend(a.left), judge:() => t.autoJudge(a.left), retry:() => t.autoRetry(a.left), type:() => t.autoType})[a.step || "robin"]();
+}
+function autoBarInner(){
+  const t = T(), a = S.auto;
+  const b = (act, label) => '<button class="ghost" data-act="' + act + '">' + esc(label) + "</button>";
+  return "<p>" + esc(autoText()) + '</p><div class="row">' +
+    (a.paused ? b("autoResume", t.autoResume)
+      : (a.step === "learn" || a.step === "think" ? b("autoSkip", t.autoSkip) : a.step === "send" ? b("autoMore", t.autoMore) : "") + b("autoPause", t.autoPause)) + "</div>";
+}
+const autoBar = () => S.mode === "ai" && (S.auto.on || S.auto.paused) ? '<div class="autobar" id="autobar" aria-live="off">' + autoBarInner() + "</div>" : "";
+function autoStep(step){
+  autoClear(); S.auto.step = step;
+  const el = $("#autobar"); if (el) el.innerHTML = autoBarInner();
+}
+function autoCount(step, secs, fn){
+  S.auto.left = secs; autoStep(step);
+  autoTimer = setInterval(() => {
+    S.auto.left -= 1;
+    if (S.auto.left <= 0) { autoClear(); if (S.auto.on) fn(); return; }
+    const p = $("#autobar p"); if (p) p.textContent = autoText();
+  }, 1000);
+}
+async function keepAwake(on){
+  try {
+    if (on && navigator.wakeLock) { const w = await navigator.wakeLock.request("screen"); if (S.auto.on) wakeLock = w; else w.release(); }
+    else if (!on && wakeLock) { wakeLock.release(); wakeLock = null; }
+  } catch (e) {}
+}
+function autoOff(paused){
+  autoClear(); S.auto.on = false; S.auto.paused = !!paused; keepAwake(false);
+}
+function autoPause(){
+  if (!S.auto.on) return;
+  autoOff(true); stopMic(); stopSpeaking(); render();
+}
+// Least-practised motion for this child, and the opposite side from last time.
+function autoPick(){
+  const me = S.players[0], n = str(me.name).toLowerCase(), list = MOTIONS[me.age];
+  const mine = load(K.rounds, []).map(r => ({m:r.motion, p:(r.players || []).find(p => p && (n ? str(p.name).toLowerCase() === n : p.age === me.age))})).filter(x => x.p);
+  const count = m => mine.filter(x => x.m === m.en || x.m === m.ko).length;
+  const motion = list.reduce((a, m) => count(m) < count(a) ? m : a, list[0]);
+  return {motion, side: mine[0] && mine[0].p.side === "agree" ? "disagree" : "agree"};
+}
+function autoStart(i){
+  if (S.busy) return;
+  if (i === 1) S.players = [S.players[1], S.players[0]];
+  S.mode = "ai"; S.levelTab = S.players[0].age; savePrefs();
+  const pick = autoPick();
+  S.motion = S.lastPreset = pick.motion;
+  buildLesson(); // built-in motions open at once, without an AI call
+  S.sides = pick.side === "agree" ? {agree:0, disagree:"pip"} : {agree:"pip", disagree:0};
+  S.auto = {on:true, paused:false, step:"learn", left:0, nudges:0, retries:0};
+  render(); keepAwake(true);
+  autoLesson();
+}
+function autoLesson(){
+  const t = T(), L = S.lesson, side = sideOf(0);
+  autoStep("learn");
+  autoRead([t.autoIntroSay(str(S.players[0].name), L.motion, t.autoSideSay[side]), L.explain, t.autoReasons].concat(L[side]), () => autoCount("think", 10, ACT.startDebate));
+}
+function autoRead(list, done){
+  const xs = list.filter(Boolean);
+  const go = i => { if (i >= xs.length) done(); else speak(xs[i], {silent:!CFG.readAloud, done:() => go(i + 1)}); };
+  go(0);
+}
+// Whose turn is it? Start that turn.
+function autoTurn(){
+  if (!S.auto.on || S.busy || S.view !== "stage" || S.stage !== "debate") return;
+  const next = order()[S.turns.length];
+  if (!next) { autoCount("judge", 3, ACT.judge); return; }
+  if (next.who === "pip") { autoStep("robin"); runPip(); return; }
+  if (!micOn()) { autoStep("type"); return; }
+  autoStep("listen"); startMic("free", true);
+}
+// The microphone has gone quiet.
+function autoHeard(){
+  if (!S.auto.on || S.stage !== "debate") return;
+  if ((S.draft.free || "").trim().length >= 5) { autoCount("send", 4, ACT.submit); return; }
+  S.auto.nudges += 1;
+  if (S.auto.nudges > 2) { autoPause(); return; }
+  const next = order()[S.turns.length];
+  if (next && next.who !== "pip") speak(T().autoNudge(T().starters[next.kind][0]), {coach:true, silent:!CFG.readAloud, done:autoTurn});
+}
+// Try once more by itself after a short network or server problem.
+function autoRetry(e, fn){
+  if (!S.auto.on) return;
+  if (S.auto.retries < 1 && e && ["busy", "rate", "net", "oops"].indexOf(e.code) >= 0) {
+    S.auto.retries += 1;
+    autoCount("retry", 8, () => { S.err = ""; S.retry = ""; fn(); });
+  } else autoOff(true);
+}
+function autoResult(){
+  const p = S.ballot.players[0], t = T(), w = S.ballot.winner;
+  autoOff(false);
+  if (CFG.readAloud) autoRead([t.autoResult(w ? t.wins(w) : "", p.glow, p.grow), p.tryThis], () => {});
+}
 
 /* ===== Flow ===== */
 function stopTimers(){
@@ -961,14 +1110,16 @@ async function surprise(){
 async function runPip(){
   const next = order()[S.turns.length];
   if (!next || next.who !== "pip" || S.busy) return;
-  S.busy = "pip"; S.err = ""; render(); scrollEnd();
+  S.busy = "pip"; S.err = ""; if (S.auto.on) autoStep("robin"); render(); scrollEnd();
   const ctl = S.ctl = new AbortController();
   try {
     const text = await callClaude(pipPrompt(next), {signal:ctl.signal, maxTokens:400});
     S.turns.push({who:"pip", side:next.side, kind:next.kind, text});
-    if (CFG.readAloud) speak(text, {coach:true});
+    S.auto.nudges = 0; S.auto.retries = 0;
+    if (CFG.readAloud || S.auto.on) speak(text, {coach:true, silent:!CFG.readAloud, done:autoTurn});
   } catch (e) {
     if (!(e && e.code === "cancelled")) { S.err = errCopy(e); S.retry = "pip"; }
+    autoRetry(e, runPip);
   }
   S.busy = ""; render(); scrollEnd();
 }
@@ -982,8 +1133,10 @@ async function runJudge(){
   } catch (e) {
     S.err = (e && e.code === "cancelled") ? T().judgeStopped : errCopy(e);
     S.retry = "judge";
+    autoRetry(e, runJudge);
   }
   S.busy = ""; render();
+  if (S.auto.on && S.ballot) autoResult();
 }
 function normBallot(d){
   const list = Array.isArray(d && d.players) ? d.players : [];
@@ -1074,7 +1227,10 @@ function topicHTML(){
     '<button class="chip" data-act="motion" data-k="' + m.key + '" aria-pressed="' + (!custom && S.motion.key === m.key) + '">' + esc(m[S.lang]) + "</button>").join("");
   const mt = motionText();
   const customRow = CFG.allowCustom ? '<div class="row"><input class="input" id="custom-motion" maxlength="160" autocomplete="off" placeholder="' + esc(t.customPh) + '" value="' + esc(custom ? S.motion.custom : "") + '"><button class="ghost" data-act="surprise"' + (S.busy ? " disabled" : "") + ">" + esc(S.busy === "surprise" ? t.surpriseBusy : t.surprise) + "</button></div>" : "";
-  return '<section class="block"><h2>' + esc(t.modeTitle) + '</h2><div class="modes">' + modes + '</div><div class="players">' + players + "</div></section>" +
+  const auto = '<section class="autocard"><h2>' + esc(t.autoTitle) + "</h2><p>" + esc(t.autoIntro) + "</p>" + S.players.map((p, i) =>
+    '<div class="autorow"><input class="input" id="a' + i + '-name" maxlength="24" autocomplete="off" aria-label="' + esc(t.namePh) + '" placeholder="' + esc(t.namePh) + " (" + esc(t.autoAge(p.age)) + ')" value="' + esc(p.name) + '">' +
+    '<button class="primary" data-act="autoStart" data-p="' + i + '"' + (S.busy ? " disabled" : "") + ">▶ " + esc(t.autoStart(str(p.name) || t.autoAge(p.age))) + "</button></div>").join("") + "</section>";
+  return auto + '<section class="block"><h2>' + esc(t.modeTitle) + '</h2><div class="modes">' + modes + '</div><div class="players">' + players + "</div></section>" +
     '<section class="block"><h2>' + esc(t.motionTitle) + "</h2>" +
     '<div class="slip"><div class="slip-head"><span class="eyebrow">' + esc(t.motionEyebrow) + "</span>" + sayBtn("motion") + '</div><p id="slip-text" class="slip-text' + (mt.trim() ? "" : " empty") + '">' + esc(mt.trim() || "…") + "</p></div>" +
     '<div class="tabs" role="group">' + [[8, t.tabRookie], [10, t.tabJunior]].map(x => '<button class="tab" data-act="tab" data-v="' + x[0] + '" aria-pressed="' + (S.levelTab === x[0]) + '">' + esc(x[1]) + "</button>").join("") + "</div>" +
@@ -1097,7 +1253,7 @@ function learnHTML(){
   const warm = L.warmup ? '<div class="warm"><div class="card-head"><span class="eyebrow">' + esc(t.warmupTitle) + "</span>" + sayBtn("warmup") + "</div><p>" + esc(L.warmup) + "</p></div>" : "";
   const how = '<div class="card"><span class="eyebrow">' + esc(t.howTitle) + '</span><ol class="howto">' + t.howSteps.map(x => "<li>" + esc(x) + "</li>").join("") + '</ol><p class="small muted">' + esc(t.howRebut) + "</p></div>";
   const explain = L.explain ? '<div class="card"><div class="card-head"><span class="eyebrow">' + esc(t.explainTitle) + "</span>" + sayBtn("explain") + '</div><p class="explain">' + esc(L.explain) + "</p>" + helper + "</div>" : "";
-  return slipHTML(L.motion, L.changed ? t.changedNote : "") + explain + warm + vocab + bench + how +
+  return autoBar() + slipHTML(L.motion, L.changed ? t.changedNote : "") + explain + warm + vocab + bench + how +
     '<button class="primary" data-act="toSides">' + esc(t.toSides) + " →</button>";
 }
 function sidesHTML(){
@@ -1163,7 +1319,7 @@ function statusText(){
   if (S.busy === "pip") return t.stThinking;
   if (S.talking) return t.stTalking;
   if (S.listening) return t.stListening;
-  return next && next.who !== "pip" ? t.stYourTurn : "";
+  return next && next.who !== "pip" && !S.auto.on ? t.stYourTurn : "";
 }
 function coachStatus(){ const el = $("#coach-status"); if (el) el.textContent = statusText(); }
 // An original illustrated character: clearly a drawing, with an AI badge beside it.
@@ -1221,7 +1377,7 @@ function faceHTML(t, ord, next){
   else tail = facePanelHTML(next);
   const n = Math.min(S.turns.length + 1, ord.length);
   const log = S.turns.length ? '<details class="log"><summary>' + esc(t.logTitle) + '</summary><div class="thread">' + S.turns.map((x, i) => bubbleHTML(x, i, false)).join("") + "</div></details>" : "";
-  return slipHTML(theMotion()) + '<p class="small muted center">' + esc(t.speechOf(n, ord.length)) + "</p>" + tile + tail + log;
+  return slipHTML(theMotion()) + '<p class="small muted center">' + esc(t.speechOf(n, ord.length)) + "</p>" + autoBar() + tile + tail + log;
 }
 function debateHTML(){
   const t = T(), ord = order();
@@ -1388,20 +1544,29 @@ const ACT = {
   startDebate: () => {
     S.turns = []; S.ballot = null; S.saved = false; S.draft = {}; S.maxStage = 3;
     // When the child speaks first on the face-to-face screen, the coach opens with a short spoken hello.
-    S.coachLine = faceOn() && S.sides.agree !== "pip" ? T().coachHello(str(S.players[active()[0]].name), theMotion()) : "";
+    S.coachLine = faceOn() && S.sides.agree !== "pip" ? (S.auto.on ? T().autoGo : T().coachHello(str(S.players[active()[0]].name), theMotion())) : "";
     setStage("debate");
-    if (S.coachLine && CFG.readAloud) speak(S.coachLine, {coach:true});
+    if (S.auto.on) autoStep("robin");
+    if (S.coachLine && (CFG.readAloud || S.auto.on)) speak(S.coachLine, {coach:true, silent:!CFG.readAloud, done:autoTurn});
     runPip();
   },
   reason: b => { const next = order()[S.turns.length]; const r = next && S.lesson && S.lesson[next.side][+b.dataset.i]; if (r) insertInto("reason", r, false); },
   idea: b => { const next = order()[S.turns.length]; const r = next && S.lesson && S.lesson[next.side][+b.dataset.i]; if (r) insertInto("free", r, false); },
   starter: b => { const next = order()[S.turns.length]; const s = next && T().starters[next.kind] && T().starters[next.kind][+b.dataset.i]; if (s) insertInto("free", s, false); },
-  mic: b => { const k = b.dataset.k; if (S.listening === k) stopMic(); else startMic(k, b.dataset.keep === "1"); },
-  again: () => { stopMic(); speak(coachText(), {coach:true}); },
-  slow: () => { stopMic(); speak(coachText(), {coach:true, rate:0.7}); },
+  mic: b => { const k = b.dataset.k; if (S.listening === k) { stopMic(); if (S.auto.on) setTimeout(() => { if (!S.listening && S.auto.step === "listen") autoHeard(); }, 900); } else { if (S.auto.on) autoStep("listen"); startMic(k, b.dataset.keep === "1"); } },
+  autoStart: b => autoStart(+b.dataset.p),
+  autoPause: () => autoPause(),
+  autoSkip: () => { if (S.stage === "learn") ACT.startDebate(); },
+  autoMore: () => { S.auto.nudges = 0; autoTurn(); },
+  autoResume: () => {
+    S.auto.on = true; S.auto.paused = false; S.auto.nudges = 0; S.auto.retries = 0; S.err = ""; S.auto.step = "robin"; keepAwake(true); render();
+    if (S.stage === "learn") autoLesson(); else autoTurn();
+  },
+  again: () => { stopMic(); speak(coachText(), {coach:true, done:autoTurn}); },
+  slow: () => { stopMic(); speak(coachText(), {coach:true, done:autoTurn, rate:0.7}); },
   cc: () => { CFG.captions = !CFG.captions; saveCfg(); render(); },
-  accent: b => { CFG.accent = b.dataset.v; saveCfg(); render(); stopMic(); speak(coachText(), {coach:true}); },
-  clearSpeech: () => { stopMic(true); S.draft.free = ""; S.speech.t = 0; S.err = ""; render(); },
+  accent: b => { CFG.accent = b.dataset.v; saveCfg(); render(); stopMic(); speak(coachText(), {coach:true, done:autoTurn}); },
+  clearSpeech: () => { stopMic(true); S.draft.free = ""; S.speech.t = 0; S.err = ""; render(); autoTurn(); },
   say: b => { const text = sayRef(b.dataset.ref); if (text) { stopMic(); speak(text); } },
   speak: b => {
     if (S.speech.on) { clearInterval(S.speech.id); S.speech.on = false; }
@@ -1416,11 +1581,13 @@ const ACT = {
     const text = (next.kind === "opening" && !faceOn())
       ? ["point", "reason", "example"].map(k => (S.draft[k] || "").trim()).filter(Boolean).join(" ")
       : (S.draft.free || "").trim();
-    if (text.length < 5) { S.err = T().tooShort; S.retry = ""; render(); const c = $("#composer"); if (c) c.scrollIntoView({block:"end"}); return; }
+    if (text.length < 5) { if (S.auto.on) autoStep("type"); S.err = T().tooShort; S.retry = ""; render(); const c = $("#composer"); if (c) c.scrollIntoView({block:"end"}); return; }
     clearInterval(S.speech.id); S.speech.on = false; S.speech.t = 0;
     S.turns.push({who:next.who, side:next.side, kind:next.kind, text:text.slice(0, 1200)});
     S.draft = {}; S.err = ""; S.micMsg = "";
-    render(); scrollEnd(); runPip();
+    S.auto.nudges = 0;
+    render(); scrollEnd();
+    if (S.auto.on) autoTurn(); else runPip();
   },
   pip: () => runPip(),
   judge: () => { S.ballot = null; S.saved = false; setStage("ballot"); runJudge(); },
@@ -1437,15 +1604,27 @@ const ACT = {
     store(K.rounds, []); S.confirmClear = false; S.pmsg = T().cleared; S.pmsgOk = true; render();
   }
 };
+const AUTO_OK = ["autoStart", "autoPause", "autoSkip", "autoMore", "autoResume", "helper", "cc", "again", "slow", "accent", "mic", "clearSpeech", "starter", "idea", "submit", "retry", "pip", "judge"];
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]");
   if (!b || b.disabled) return;
   const f = ACT[b.dataset.act];
+  if (S.auto.on && f) {
+    // Buttons that belong to the automatic debate keep it going; anything else pauses it first.
+    if (AUTO_OK.indexOf(b.dataset.act) < 0) { autoOff(true); stopMic(); stopSpeaking(); }
+    else if (["helper", "cc"].indexOf(b.dataset.act) < 0) autoClear();
+  }
+  if (["newRound", "rematch", "build", "startDebate"].indexOf(b.dataset.act) >= 0) S.auto.paused = false;
   if (f) { e.preventDefault(); f(b, e); }
 });
 document.addEventListener("input", e => {
   const el = e.target;
-  if (el.id === "p0-name" || el.id === "p1-name") { S.players[+el.id[1]].name = el.value.slice(0, 24); savePrefs(); }
+  if (/^[ap][01]-name$/.test(el.id)) {
+    const i = +el.id[1]; S.players[i].name = el.value.slice(0, 24); savePrefs();
+    const other = $("#" + (el.id[0] === "a" ? "p" : "a") + i + "-name"); if (other) other.value = S.players[i].name;
+    const go = document.querySelector('[data-act="autoStart"][data-p="' + i + '"]');
+    if (go) go.textContent = "▶ " + T().autoStart(str(S.players[i].name) || T().autoAge(S.players[i].age));
+  }
   else if (el.id === "custom-motion") {
     const v = el.value;
     S.motion = v.trim() ? {custom:v} : S.lastPreset;
@@ -1453,7 +1632,7 @@ document.addEventListener("input", e => {
     if (st) { st.textContent = motionText().trim() || "…"; st.classList.toggle("empty", !motionText().trim()); }
     document.querySelectorAll("#motion-chips .chip").forEach(c => c.setAttribute("aria-pressed", String(!v.trim() && c.dataset.k === S.lastPreset.key)));
   }
-  else if (el.dataset && el.dataset.draft) { S.draft[el.dataset.draft] = el.value; }
+  else if (el.dataset && el.dataset.draft) { S.draft[el.dataset.draft] = el.value; if (S.auto.on && S.auto.step !== "listen") autoStep("type"); }
 });
 document.addEventListener("submit", async e => {
   const f = e.target;
@@ -1490,7 +1669,7 @@ document.addEventListener("submit", async e => {
     render(); window.scrollTo({top:0});
   }
 });
-document.addEventListener("visibilitychange", () => { if (document.hidden) { stopMic(); stopSpeaking(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { if (S.auto.on) autoPause(); else { stopMic(); stopSpeaking(); } } });
 
 if (S.view !== "setup") { S.view = "stage"; S.stage = "topic"; }
 render();
